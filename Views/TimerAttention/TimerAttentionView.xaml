@@ -1,0 +1,69 @@
+﻿<Page x:Class="PhotoboothApp.Views.TimerAttention.TimerAttentionView"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+      xmlns:local="clr-namespace:PhotoboothApp.Views.TimerAttention"
+      mc:Ignorable="d" 
+      d:DesignHeight="1440" d:DesignWidth="2560"
+      Title="TimerAttentionView"
+      Background="Black">
+
+    <Page.Resources>
+        <Style x:Key="NoHoverButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}">
+                            <ContentPresenter/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Page.Resources>
+
+    <Grid>
+        <Image Source="/Assets/SharedAssets/BackgroundImg.png" Stretch="Uniform"/>
+
+        <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+
+            <Image Source="/Assets/TimerAttention/AttentionCard.png"
+                   MaxWidth="850"
+                   Stretch="Uniform" Margin="0,80,0,0" />
+
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,250,0,0">
+
+                <TextBlock Foreground="#FF5B660F" FontSize="30" TextAlignment="Center" FontWeight="Bold">
+                    <TextBlock.FontFamily>
+                        <FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</FontFamily>
+                    </TextBlock.FontFamily>
+                    Batas waktu untuk sesi foto <Run x:Name="IndonesianTimerText" Text="05:00"/>
+                    <LineBreak/>
+                    mohon untuk tidak melewati batas tersebut
+                </TextBlock>
+
+                <TextBlock Foreground="#FFAFAFAF" FontSize="30" TextAlignment="Center" FontWeight="Bold" Margin="0,10,0,0">
+                    <TextBlock.FontFamily>
+                        <FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</FontFamily>
+                    </TextBlock.FontFamily>
+                    please do not exceed this time limit
+                    <LineBreak/>
+                    The remaining time for your photo session <Run x:Name="EnglishTimerText" Text="05:00"/>
+                </TextBlock>
+
+                <Button Name="NextButton"
+                        Style="{StaticResource NoHoverButtonStyle}"
+                        HorizontalAlignment="Center"
+                        Margin="0,30,0,0"
+                        Click="NextButton_Click">
+                    <Image Source="/Assets/SharedAssets/NextButton.png" MaxWidth="300"/>
+                </Button>
+
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Page>

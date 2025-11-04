@@ -1,0 +1,224 @@
+﻿using PhotoboothApp.Views.SelectFrame;
+using PhotoboothApp.Views.TimerAttention;
+using QRCoder;
+using System;
+using System.Globalization;
+using System.IO;
+using System.Net.Http;
+using System.Text.Json;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+
+namespace PhotoboothApp.Views.Payment
+{
+    public partial class PaymentView : Page
+    {
+        private DispatcherTimer? _paymentCheckTimer;
+        private static readonly HttpClient client = new HttpClient();
+        private string? _currentOrderId;
+
+        // Data passed from VoucherPage (or previous page)
+        private readonly int _numberOfPhotos;
+        private readonly string? _voucherCode;
+        private readonly decimal _originalPrice;
+        private readonly decimal _discountAmount;
+        private readonly decimal _finalPrice;
+
+        // Constructor that accepts the photo count
+        public PaymentView(
+            int numberOfPhotos,
+            string? voucherCode = null,
+            decimal originalPrice = 0,
+            decimal discountAmount = 0,
+            decimal finalPrice = 0)
+        {
+            InitializeComponent();
+            _numberOfPhotos = numberOfPhotos;
+            _voucherCode = voucherCode;
+            _originalPrice = originalPrice > 0 ? originalPrice : finalPrice;
+            _discountAmount = discountAmount;
+            _finalPrice = finalPrice;
+
+            this.Loaded += Page_Loaded;
+            this.Unloaded += Page_Unloaded;
+        }
+        private async void Page_Loaded(object sender, RoutedEventArgs e)
+        {
+            // Display the price info
+            UpdatePriceDisplay();
+
+            // Immediately generate QR code with the discount already applied
+            await GenerateAndDisplayQris();
+
+            // Start checking payment status
+            StartPaymentStatusCheck();
+        }
+
+        private void UpdatePriceDisplay()
+        {
+            string formattedFinal = _finalPrice.ToString("N0", new CultureInfo("id-ID"));
+
+            if (_discountAmount > 0)
+            {
+                // Show discount information
+                string formattedOriginal = _originalPrice.ToString("N0", new CultureInfo("id-ID"));
+                string formattedDiscount = _discountAmount.ToString("N0", new CultureInfo("id-ID"));
+
+                PriceText.Text = $"{_numberOfPhotos} photos\n" +
+                                 $"Original: Rp {formattedOriginal}\n" +
+                                 $"Discount: -Rp {formattedDiscount}\n" +
+                                 $"Total: Rp {formattedFinal}";
+            }
+            else
+            {
+                // No discount
+                PriceText.Text = $"{_numberOfPhotos} photos - Rp {formattedFinal}";
+            }
+        }
+
+        private async Task GenerateAndDisplayQris()
+        {
+            // Build URL with voucher code if provided
+            string backendUrl = "http://localhost:5000/api/payment/qris";
+            if (!string.IsNullOrEmpty(_voucherCode))
+            {
+                backendUrl += $"?voucherCode={Uri.EscapeDataString(_voucherCode)}";
+            }
+
+            try
+            {
+                var response = await client.PostAsync(backendUrl, null);
+                response.EnsureSuccessStatusCode();
+
+                var responseBody = await response.Content.ReadAsStringAsync();
+
+                using var jsonDoc = JsonDocument.Parse(responseBody);
+                var qrString = jsonDoc.RootElement.GetProperty("qrString").GetString();
+                _currentOrderId = jsonDoc.RootElement.GetProperty("orderId").GetString();
+
+                // Log the payment details
+                if (jsonDoc.RootElement.TryGetProperty("finalPrice", out var finalPriceElement))
+                {
+                    decimal backendFinalPrice = finalPriceElement.GetDecimal();
+                    Console.WriteLine($"Payment created - Order ID: {_currentOrderId}, Final Price: {backendFinalPrice}");
+                }
+
+                if (string.IsNullOrEmpty(qrString))
+                {
+                    MessageBox.Show("Failed to get QR code from server.", "Error",
+                        MessageBoxButton.OK, MessageBoxImage.Error);
+                    return;
+                }
+
+                // Display QR code
+                if (qrString.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+                {
+                    // It's a URL to a QR code image
+                    QrImage.Source = new BitmapImage(new Uri(qrString));
+                }
+                else
+                {
+                    // It's a raw QR string, generate the QR code
+                    QRCodeGenerator qrGenerator = new QRCodeGenerator();
+                    QRCodeData qrCodeData = qrGenerator.CreateQrCode(qrString, QRCodeGenerator.ECCLevel.Q);
+                    PngByteQRCode qrCode = new PngByteQRCode(qrCodeData);
+                    byte[] qrCodeBytes = qrCode.GetGraphic(20);
+
+                    QrImage.Source = ConvertBytesToBitmapImage(qrCodeBytes);
+                }
+
+                Console.WriteLine($"QR code displayed for Order ID: {_currentOrderId}");
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Failed to generate QR code: {ex.Message}", "Error",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void StartPaymentStatusCheck()
+        {
+            if (string.IsNullOrEmpty(_currentOrderId))
+            {
+                Console.WriteLine("No Order ID available. Cannot check payment status.");
+                return;
+            }
+
+            _paymentCheckTimer = new DispatcherTimer
+            {
+                Interval = TimeSpan.FromSeconds(3) // Check every 3 seconds
+            };
+            _paymentCheckTimer.Tick += async (s, e) => await CheckPaymentStatus();
+            _paymentCheckTimer.Start();
+
+            Console.WriteLine($"Started payment status check for Order ID: {_currentOrderId}");
+        }
+
+        private async Task CheckPaymentStatus()
+        {
+            if (string.IsNullOrEmpty(_currentOrderId))
+                return;
+
+            string statusUrl = $"http://localhost:5000/api/payment/status/{_currentOrderId}";
+
+            try
+            {
+                var response = await client.GetAsync(statusUrl);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    var responseBody = await response.Content.ReadAsStringAsync();
+                    using var jsonDoc = JsonDocument.Parse(responseBody);
+                    var status = jsonDoc.RootElement.GetProperty("status").GetString();
+
+                    Console.WriteLine($"Payment status: {status}");
+
+                    if (status == "settlement" || status == "success")
+                    {
+                        _paymentCheckTimer?.Stop();
+                        Console.WriteLine("Payment successful! Navigating to success page...");
+
+                        // Navigate to success page
+                        this.NavigationService?.Navigate(new SuccessPayment());
+                    }
+                    else if (status == "expire" || status == "cancel" || status == "deny")
+                    {
+                        _paymentCheckTimer?.Stop();
+                        MessageBox.Show($"Payment {status}. Please try again.", "Payment Failed",
+                            MessageBoxButton.OK, MessageBoxImage.Warning);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error checking payment status: {ex.Message}");
+            }
+        }
+
+        private BitmapImage ConvertBytesToBitmapImage(byte[] imageData)
+        {
+            if (imageData == null || imageData.Length == 0) return null!;
+            var image = new BitmapImage();
+            using (var mem = new MemoryStream(imageData))
+            {
+                mem.Position = 0;
+                image.BeginInit();
+                image.CreateOptions = BitmapCreateOptions.PreservePixelFormat;
+                image.CacheOption = BitmapCacheOption.OnLoad;
+                image.UriSource = null;
+                image.StreamSource = mem;
+                image.EndInit();
+            }
+            image.Freeze();
+            return image;
+        }
+
+        private void Page_Unloaded(object sender, RoutedEventArgs e)
+        {
+            _paymentCheckTimer?.Stop();
+        }
+    }
+}

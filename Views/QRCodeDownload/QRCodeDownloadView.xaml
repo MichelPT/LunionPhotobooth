@@ -1,0 +1,79 @@
+﻿<Page x:Class="PhotoboothApp.Views.QRCodeDownload.QRCodeDownloadView"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+      xmlns:local="clr-namespace:PhotoboothApp.Views.QRCodeDownload"
+      mc:Ignorable="d" 
+      d:DesignHeight="1080" d:DesignWidth="1920"
+      Title="QRCodeDownloadView"
+      Background="Black">
+    <Page.Resources>
+        <!-- Style untuk tombol gambar tanpa efek hover/klik -->
+        <Style x:Key="PlainImageButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <ContentPresenter/>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Page.Resources>
+
+    <Grid>
+        <!-- Lapisan 1: Latar Belakang Utama Halaman -->
+        <Image Source="/Assets/SharedAssets/BackgroundImg.png" Stretch="Uniform"/>
+
+        <!-- Lapisan 2: Konten Halaman (Dipusatkan) -->
+        <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+
+            <!-- Gambar Kartu Utama -->
+            <Image Source="/Assets/QRCodeDownload/QRCodeCard.png"
+                   MaxWidth="900" 
+                   Stretch="Uniform" 
+                   Margin="0,80,0,0" />
+
+            <!-- Konten di atas kartu -->
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,110,0,0">
+
+                <!-- Teks Loading, terlihat di awal -->
+                <TextBlock x:Name="LoadingText" 
+                           Text="Membuat QR Code..." 
+                           Foreground="White" 
+                           FontSize="48"
+                           FontWeight="Bold"
+                           TextAlignment="Center"
+                           Margin="0,200,0,30"
+                           Visibility="Visible"/>
+
+                <!-- Placeholder untuk QR Code, awalnya tersembunyi -->
+                <Border x:Name="QRCodePlaceholder" Background="White"
+                        Width="400"
+                        Height="400"
+                        CornerRadius="10"
+                        Margin="0, 200,0,30"
+                        Visibility="Collapsed">
+                    <!-- Mulai tersembunyi -->
+                    <!-- Image untuk menampilkan QR code yang sudah jadi -->
+                    <Image x:Name="QrImage" Stretch="Uniform"/>
+                </Border>
+
+                <!-- Tombol Finish, awalnya tersembunyi -->
+                <Button x:Name="FinishButton" 
+                        Style="{StaticResource PlainImageButtonStyle}"
+                        HorizontalAlignment="Center"
+                        Click="FinishButton_Click"
+                        Visibility="Collapsed">
+                    <!-- Mulai tersembunyi -->
+                    <Image Source="/Assets/QRCodeDownload/finishButton.png" MaxWidth="300"/>
+                </Button>
+
+            </StackPanel>
+        </Grid>
+    </Grid>
+</Page>
+

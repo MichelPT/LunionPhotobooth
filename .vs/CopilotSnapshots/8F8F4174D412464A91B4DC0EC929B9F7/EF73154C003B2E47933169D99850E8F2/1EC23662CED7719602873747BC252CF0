@@ -1,0 +1,207 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Net.Http;
+using System.Text;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Data;
+using System.Windows.Documents;
+using System.Windows.Input;
+using System.Windows.Media;
+using PhotoboothApp.Views.Payment;
+using System;
+using System.Globalization;
+using System.Net.Http;
+using System.Text;
+using System.Text.Json;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+
+namespace LunionPhotobooth.Views.Voucher
+{
+    /// <summary>
+    /// Interaction logic for VoucherPage.xaml
+    /// </summary>
+    public partial class VoucherPage : Page
+    {
+        private static readonly HttpClient client = new HttpClient();
+        private decimal _pricePerPhoto = 0;
+        private string? _validatedVoucherCode = null;
+        public VoucherPage()
+        {
+            InitializeComponent();
+            this.Loaded += Page_Loaded;
+
+        }
+        private async void Page_Loaded(object sender, RoutedEventArgs e)
+        {
+            await FetchPriceFromBackend();
+            UpdateInstructions();
+        }
+
+        private async Task FetchPriceFromBackend()
+        {
+            string backendUrl = "http://localhost:5000/api/payment/services";
+
+            try
+            {
+                var response = await client.GetAsync(backendUrl);
+                response.EnsureSuccessStatusCode();
+
+                var responseBody = await response.Content.ReadAsStringAsync();
+                using var jsonDoc = JsonDocument.Parse(responseBody);
+
+                if (jsonDoc.RootElement.GetArrayLength() > 0)
+                {
+                    var firstService = jsonDoc.RootElement[0];
+                    _pricePerPhoto = firstService.GetProperty("price").GetDecimal();
+                    Console.WriteLine($"Fetched price per photo: {_pricePerPhoto}");
+                }
+                else
+                {
+                    _pricePerPhoto = 35000;
+                }
+            }
+            catch (Exception ex)
+            {
+                _pricePerPhoto = 35000;
+                Console.WriteLine($"Error fetching price: {ex.Message}");
+            }
+        }
+
+        private void UpdateInstructions()
+        {
+            string formattedPrice = _pricePerPhoto.ToString("N0", new CultureInfo("id-ID"));
+
+            if (!string.IsNullOrEmpty(_validatedVoucherCode))
+            {
+                InstructionText.Text = $"✓ Voucher '{_validatedVoucherCode}' will be applied at payment";
+                InstructionText.Foreground = new System.Windows.Media.SolidColorBrush(
+                    System.Windows.Media.Color.FromRgb(76, 175, 80)); // Green
+            }
+            else
+            {
+                InstructionText.Text = $"Price: Rp {formattedPrice} per photo\n" +
+                                       "Apply a voucher code to get a discount (optional)";
+            }
+        }
+
+        // Apply Voucher Button Click
+        private async void ApplyVoucherButton_Click(object sender, RoutedEventArgs e)
+        {
+            string voucherCode = VoucherCodeTextBox.Text?.Trim() ?? "";
+
+            if (string.IsNullOrWhiteSpace(voucherCode))
+            {
+                MessageBox.Show("Please enter a voucher code.", "Voucher Required",
+                    MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
+
+            ApplyVoucherButton.IsEnabled = false;
+            ApplyVoucherButton.Content = "Validating...";
+
+            try
+            {
+                await ValidateVoucher(voucherCode);
+            }
+            finally
+            {
+                ApplyVoucherButton.IsEnabled = true;
+                ApplyVoucherButton.Content = "Apply Voucher";
+            }
+        }
+
+        private async Task ValidateVoucher(string voucherCode)
+        {
+            // Quick validation: just check if voucher exists and not expired
+            // Don't calculate price yet since we don't know how many photos user will take
+            string validateUrl = $"http://localhost:5000/api/vouchers/{Uri.EscapeDataString(voucherCode)}";
+
+            try
+            {
+                var response = await client.GetAsync(validateUrl);
+
+                if (response.IsSuccessStatusCode)
+                {
+                    var responseBody = await response.Content.ReadAsStringAsync();
+                    using var jsonDoc = JsonDocument.Parse(responseBody);
+                    var root = jsonDoc.RootElement;
+
+                    // Check if expired
+                    if (root.TryGetProperty("expiry_date", out var expiryElement))
+                    {
+                        var expiryStr = expiryElement.GetString();
+                        if (!string.IsNullOrEmpty(expiryStr))
+                        {
+                            var expiryDate = DateTime.Parse(expiryStr);
+                            if (expiryDate < DateTime.UtcNow)
+                            {
+                                MessageBox.Show("This voucher has expired.", "Invalid Voucher",
+                                    MessageBoxButton.OK, MessageBoxImage.Warning);
+                                _validatedVoucherCode = null;
+                                UpdateInstructions();
+                                return;
+                            }
+                        }
+                    }
+
+                    // Voucher is valid
+                    _validatedVoucherCode = voucherCode;
+                    UpdateInstructions();
+
+                    var discountType = root.GetProperty("discount_type").GetString();
+                    var discountValue = root.GetProperty("discount_value").GetDecimal();
+
+                    string discountInfo = discountType?.ToLower() == "percentage"
+                        ? $"{discountValue}% off"
+                        : $"Rp {discountValue:N0} off";
+
+                    MessageBox.Show($"✓ Voucher '{voucherCode}' is valid!\n{discountInfo}\n\nDiscount will be applied at payment.",
+                        "Voucher Valid", MessageBoxButton.OK, MessageBoxImage.Information);
+
+                    VoucherCodeTextBox.IsEnabled = false;
+                    ApplyVoucherButton.IsEnabled = false;
+                }
+                else
+                {
+                    MessageBox.Show("Invalid voucher code.", "Invalid Voucher",
+                        MessageBoxButton.OK, MessageBoxImage.Warning);
+
+                    _validatedVoucherCode = null;
+                    UpdateInstructions();
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show($"Error validating voucher: {ex.Message}",
+                    "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        // Skip Voucher Button Click
+        private void SkipVoucherButton_Click(object sender, RoutedEventArgs e)
+        {
+            // Go to payment without voucher
+            NavigateToPayment();
+        }
+
+        // Proceed to Payment Button Click
+        private void ProceedToPaymentButton_Click(object sender, RoutedEventArgs e)
+        {
+            NavigateToPayment();
+        }
+
+        private void NavigateToPayment()
+        {
+            // Navigate to Payment page with just the voucher code
+            // PaymentView will handle price fetching and QR generation
+            var paymentPage = new PaymentView(voucherCode: _validatedVoucherCode);
+
+            this.NavigationService?.Navigate(paymentPage);
+        }
+    }
+}

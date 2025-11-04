@@ -1,0 +1,265 @@
+﻿using PhotoboothApp.Views.SelectFrame;
+using PhotoboothApp.Views.TimerAttention;
+using QRCoder;
+using System;
+using System.Globalization;
+using System.IO;
+using System.Net.Http;
+using System.Text.Json;
+using System.Threading.Tasks;
+using System.Windows;
+using System.Windows.Controls;
+using System.Windows.Media.Imaging;
+using System.Windows.Threading;
+
+namespace PhotoboothApp.Views.Payment
+{
+    public partial class PaymentView : Page
+    {
+private DispatcherTimer? _autoNavigateTimer;
+   private static readonly HttpClient client = new HttpClient();
+        private string? _currentOrderId;
+
+        // Data passed from previous page
+        private readonly int _numberOfPhotos;
+  private readonly string? _voucherCode;
+     
+        // Price data that will be fetched from backend
+        private decimal _originalPrice;
+        private decimal _discountAmount;
+        private decimal _finalPrice;
+
+        // Constructor that accepts the number of photos and optional voucher code
+        public PaymentView(int numberOfPhotos, string? voucherCode = null)
+        {
+       InitializeComponent();
+            _numberOfPhotos = numberOfPhotos;
+            _voucherCode = voucherCode;
+
+     this.Loaded += Page_Loaded;
+            this.Unloaded += Page_Unloaded;
+   }
+
+  private async void Page_Loaded(object sender, RoutedEventArgs e)
+        {
+            // First, fetch price from backend
+       await FetchPriceFromBackend();
+
+   // Generate QR code with the discount already applied (backend handles this)
+// This will also update and display the price
+            await GenerateAndDisplayQris();
+
+          // Start auto-navigation timer (3 seconds after QR code appears)
+            StartAutoNavigation();
+        }
+
+        private async Task FetchPriceFromBackend()
+        {
+        string backendUrl = "http://localhost:5000/api/payment/services";
+
+  try
+       {
+         var response = await client.GetAsync(backendUrl);
+  response.EnsureSuccessStatusCode();
+
+      var responseBody = await response.Content.ReadAsStringAsync();
+   using var jsonDoc = JsonDocument.Parse(responseBody);
+
+       // Get the first service from the array
+    if (jsonDoc.RootElement.GetArrayLength() > 0)
+     {
+ var firstService = jsonDoc.RootElement[0];
+     decimal pricePerPhoto = firstService.GetProperty("price").GetDecimal();
+           
+ // Calculate original price (price per photo * number of photos)
+     _originalPrice = pricePerPhoto * _numberOfPhotos;
+  _finalPrice = _originalPrice;
+     _discountAmount = 0;
+
+  Console.WriteLine($"Fetched price: {pricePerPhoto} per photo, Total for {_numberOfPhotos} photos: {_originalPrice}");
+}
+  else
+  {
+        // Fallback to default price if no service found
+      decimal defaultPrice = 35000;
+     _originalPrice = defaultPrice * _numberOfPhotos;
+  _finalPrice = _originalPrice;
+          _discountAmount = 0;
+
+       MessageBox.Show("No service found in database. Using default price: Rp 35.000", 
+   "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+       }
+            }
+     catch (Exception ex)
+   {
+    // Fallback to default price on error
+     decimal defaultPrice = 35000;
+  _originalPrice = defaultPrice * _numberOfPhotos;
+     _finalPrice = _originalPrice;  // FIXED: Removed duplicate multiplication
+      _discountAmount = 0;
+ 
+         Console.WriteLine($"Error fetching price: {ex.Message}");
+ MessageBox.Show($"Failed to fetch price from server. Using default price: Rp 35.000\nError: {ex.Message}", 
+        "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+      }
+        }
+
+        private void UpdatePriceDisplay()
+        {
+         string formattedFinal = _finalPrice.ToString("N0", new CultureInfo("id-ID"));
+
+       if (_discountAmount > 0)
+      {
+        // Show discount information
+   string formattedOriginal = _originalPrice.ToString("N0", new CultureInfo("id-ID"));
+ string formattedDiscount = _discountAmount.ToString("N0", new CultureInfo("id-ID"));
+
+                PriceText.Text = $"{_numberOfPhotos} photos - Rp {formattedFinal}";
+            }
+   else
+            {
+                // No discount or discount not yet applied
+        PriceText.Text = $"{_numberOfPhotos} photos - Rp {formattedFinal}";
+        }
+
+            // Make the price text visible (moved here from Page_Loaded to ensure it only shows after discount is applied)
+            PriceText.Visibility = Visibility.Visible;
+ }
+
+        private async Task GenerateAndDisplayQris()
+        {
+   // Build URL - backend will fetch price from database and apply voucher discount
+string backendUrl = "http://localhost:5000/api/payment/qris";
+          
+    // Build query parameters
+     var queryParams = new System.Collections.Generic.List<string>();
+         
+ // Add number of photos parameter - CRITICAL for correct price calculation
+            queryParams.Add($"numberOfPhotos={_numberOfPhotos}");
+            
+            // Add voucher code if provided
+ if (!string.IsNullOrEmpty(_voucherCode))
+     {
+             queryParams.Add($"voucherCode={Uri.EscapeDataString(_voucherCode)}");
+    }
+ 
+       // Append query parameters to URL
+       if (queryParams.Count > 0)
+        {
+      backendUrl += "?" + string.Join("&", queryParams);
+   }
+
+          Console.WriteLine($"Requesting QRIS with URL: {backendUrl}");
+
+   try
+            {
+        var response = await client.PostAsync(backendUrl, null);
+                response.EnsureSuccessStatusCode();
+
+                var responseBody = await response.Content.ReadAsStringAsync();
+       using var jsonDoc = JsonDocument.Parse(responseBody);
+            var root = jsonDoc.RootElement;
+
+      var qrString = root.GetProperty("qrString").GetString();
+            _currentOrderId = root.GetProperty("orderId").GetString();
+
+            // Update price information from backend response
+          if (root.TryGetProperty("originalPrice", out var originalPriceElement))
+    {
+          _originalPrice = originalPriceElement.GetDecimal();
+  }
+
+           if (root.TryGetProperty("discountAmount", out var discountElement))
+       {
+  _discountAmount = discountElement.GetDecimal();
+          }
+
+        if (root.TryGetProperty("finalPrice", out var finalPriceElement))
+                {
+                _finalPrice = finalPriceElement.GetDecimal();
+        Console.WriteLine($"Payment created - Order ID: {_currentOrderId}, Original: {_originalPrice}, Discount: {_discountAmount}, Final Price: {_finalPrice}");
+            }
+
+ // Display QR code first
+    if (string.IsNullOrEmpty(qrString))
+       {
+   MessageBox.Show("Failed to get QR code from server.", "Error",
+            MessageBoxButton.OK, MessageBoxImage.Error);
+         return;
+  }
+
+     // Display QR code
+           if (qrString.StartsWith("http", StringComparison.OrdinalIgnoreCase))
+                {
+// It's a URL to a QR code image
+             QrImage.Source = new BitmapImage(new Uri(qrString));
+         }
+     else
+      {
+       // It's a raw QR string, generate the QR code
+   QRCodeGenerator qrGenerator = new QRCodeGenerator();
+      QRCodeData qrCodeData = qrGenerator.CreateQrCode(qrString, QRCodeGenerator.ECCLevel.Q);
+    PngByteQRCode qrCode = new PngByteQRCode(qrCodeData);
+        byte[] qrCodeBytes = qrCode.GetGraphic(20);
+
+        QrImage.Source = ConvertBytesToBitmapImage(qrCodeBytes);
+                }
+
+     Console.WriteLine($"QR code displayed for Order ID: {_currentOrderId}");
+
+          // NOW update and display the price after QR code is generated and discount is applied
+         UpdatePriceDisplay();
+         }
+          catch (Exception ex)
+            {
+   MessageBox.Show($"Failed to generate QR code: {ex.Message}", "Error",
+MessageBoxButton.OK, MessageBoxImage.Error);
+      }
+        }
+
+    private void StartAutoNavigation()
+        {
+  // Create a timer that fires after 3 seconds
+ _autoNavigateTimer = new DispatcherTimer
+ {
+          Interval = TimeSpan.FromSeconds(3)
+       };
+    _autoNavigateTimer.Tick += AutoNavigateTimer_Tick;
+            _autoNavigateTimer.Start();
+
+  Console.WriteLine("Auto-navigation timer started. Will navigate to SuccessPayment in 3 seconds...");
+        }
+
+ private void AutoNavigateTimer_Tick(object? sender, EventArgs e)
+        {
+            _autoNavigateTimer?.Stop();
+            Console.WriteLine("Auto-navigating to SuccessPayment...");
+
+            // Navigate to success page
+            this.NavigationService?.Navigate(new SuccessPayment());
+        }
+
+        private BitmapImage ConvertBytesToBitmapImage(byte[] imageData)
+    {
+            if (imageData == null || imageData.Length == 0) return null!;
+var image = new BitmapImage();
+          using (var mem = new MemoryStream(imageData))
+            {
+      mem.Position = 0;
+        image.BeginInit();
+       image.CreateOptions = BitmapCreateOptions.PreservePixelFormat;
+    image.CacheOption = BitmapCacheOption.OnLoad;
+      image.UriSource = null;
+        image.StreamSource = mem;
+       image.EndInit();
+  }
+        image.Freeze();
+       return image;
+        }
+
+  private void Page_Unloaded(object sender, RoutedEventArgs e)
+        {
+        _autoNavigateTimer?.Stop();
+        }
+    }
+}

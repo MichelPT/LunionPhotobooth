@@ -1,0 +1,15 @@
+﻿<Window x:Class="PhotoboothApp.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="PhotoboothApp"
+        WindowState="Maximized"
+        WindowStyle="None"
+        ResizeMode="NoResize">
+
+    <!-- 
+    Frame ini berfungsi sebagai "panggung" utama. Semua halaman (IdleView, PaymentView, dll.) 
+    akan ditampilkan di dalam Frame ini.
+    -->
+    <Frame x:Name="MainFrame" NavigationUIVisibility="Hidden" />
+
+</Window>

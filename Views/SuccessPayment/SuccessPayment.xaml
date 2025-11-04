@@ -1,0 +1,51 @@
+﻿<Page x:Class="PhotoboothApp.Views.SuccessPayment"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+      xmlns:local="clr-namespace:PhotoboothApp.Views"
+      mc:Ignorable="d" 
+      d:DesignHeight="1080" d:DesignWidth="1920"
+      Title="SuccessPayment"
+      Background="Black">
+    <Page.Resources>
+        <Style x:Key="NoHoverButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}">
+                            <ContentPresenter/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Page.Resources>
+
+    <Grid>
+        <!-- Lapisan 1: Latar Belakang Utama Halaman (Sama seperti halaman lain) -->
+        <Image Source="/Assets/SharedAssets/BackgroundImg.png" Stretch="Uniform"/>
+
+        <!-- Lapisan 2: Konten di tengah -->
+        <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+
+            <!-- Gambar Kartu "Payment Success" -->
+            <Image Source="/Assets/SuccessPayment/paymentSuccessCard.png"
+                   MaxWidth="700"
+                Stretch="Uniform" 
+                   Margin="0,0,0,0" />
+                <!-- Margin bisa disesuaikan untuk posisi vertikal -->
+
+                <!-- StackPanel untuk menempatkan tombol Next di bawah kartu -->
+                <!-- Sesuaikan Margin atas agar tombol berada di posisi yang benar relatif terhadap kartu -->
+            <Button Name="NextButton" 
+                        Style="{StaticResource NoHoverButtonStyle}" Margin="0,380,0,0"
+                        Click="NextButton_Click" MaxHeight="110">
+                <Image Source="/Assets/SharedAssets/NextButton.png" Stretch="Uniform"/>
+            </Button>
+        </Grid>
+    </Grid>
+</Page>

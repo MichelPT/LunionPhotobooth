@@ -1,0 +1,60 @@
+﻿<Page x:Class="PhotoboothApp.Views.Procedures.ProceduresView"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" 
+      xmlns:d="http://schemas.microsoft.com/expression/blend/2008" 
+      xmlns:local="clr-namespace:PhotoboothApp.Views.Procedures"
+      mc:Ignorable="d" 
+      d:DesignHeight="1080" d:DesignWidth="1920"
+      Title="ProceduresView"
+      Background="Black">
+    <Page.Resources>
+        <Style x:Key="NoHoverButtonStyle" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border Background="{TemplateBinding Background}">
+                            <ContentPresenter/>
+                        </Border>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Page.Resources>
+
+    <Grid>
+        <!-- Lapisan 1: Latar Belakang Utama Halaman -->
+        <Image Source="/Assets/SharedAssets/BackgroundImg.png" Stretch="Uniform"/>
+
+        <!-- Lapisan 2: Konten di tengah -->
+        <Grid HorizontalAlignment="Center" VerticalAlignment="Top">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+                <RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+
+            <Image Grid.Row="0" Source="/Assets/ProcedureView/ProcedureText.png"
+                       Stretch="Uniform" 
+                       Margin="0,100,50,0" MaxHeight="200"/>
+            <!-- Grid untuk menumpuk Kartu Prosedur dan Teksnya -->
+            <!-- Sesuaikan MaxWidth/MaxHeight jika perlu agar ukurannya pas -->
+            <Image Grid.Row="1" Source="/Assets/ProcedureView/ProcedureItems.png" MaxHeight="300"
+                       Stretch="Uniform" Margin="0,40,0,0"/>
+
+            <!-- StackPanel untuk menempatkan tombol Next di bawah area kartu -->
+            <!-- Sesuaikan Margin atas agar tombol berada di posisi yang benar -->
+
+            <Button Grid.Row="2" Name="NextButton" 
+                        Style="{StaticResource NoHoverButtonStyle}" Margin="0,20,0,0"
+                        Click="NextButton_Click">
+                <Image Source="/Assets/SharedAssets/NextButton.png"
+                           MaxWidth="300" Stretch="Uniform"/>
+            </Button>
+        </Grid>
+    </Grid>
+</Page>
+

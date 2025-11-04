@@ -1,0 +1,206 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <UseWPF>true</UseWPF>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Remove="Assets\EditView\BnWFilterButton.png" />
+    <None Remove="Assets\EditView\ColdFilterButton.png" />
+    <None Remove="Assets\EditView\NormalFilterButton.png" />
+    <None Remove="Assets\EditView\SelectFilterTitleText.png" />
+    <None Remove="Assets\EditView\WarmFilterButton.png" />
+    <None Remove="Assets\Fonts\IMFellDWPicaSC-Regular.ttf" />
+    <None Remove="Assets\IdleScreen\HelloThereText.png" />
+    <None Remove="Assets\IdleScreen\StartButton.png" />
+    <None Remove="Assets\IdleScreen\UseVoucherButton.png" />
+    <None Remove="Assets\Payment\ScanToPayCard.png" />
+    <None Remove="Assets\PhotoSession\FrameBg.png" />
+    <None Remove="Assets\PhotoSession\PhotoTakeBg.png" />
+    <None Remove="Assets\PhotoSession\RetakeButton.png" />
+    <None Remove="Assets\PhotoSession\startButton.png" />
+    <None Remove="Assets\PrintingAmount\MinusButton.png" />
+    <None Remove="Assets\PrintingAmount\PlusButton.png" />
+    <None Remove="Assets\PrintingAmount\PrintingAmtCard.png" />
+    <None Remove="Assets\PrintingView\BackButton.png" />
+    <None Remove="Assets\PrintingView\PrintButton.png" />
+    <None Remove="Assets\PrintingView\PrintPreviewText.png" />
+    <None Remove="Assets\ProcedureView\ProcedureItems.png" />
+    <None Remove="Assets\ProcedureView\ProcedureText.png" />
+    <None Remove="Assets\QRCodeDownload\finishButton.png" />
+    <None Remove="Assets\QRCodeDownload\QRCodeCard.png" />
+    <None Remove="Assets\SelectFrameView\AllFramesTab.png" />
+    <None Remove="Assets\SelectFrameView\button_select_frame.png" />
+    <None Remove="Assets\SelectFrameView\Folder1.png" />
+    <None Remove="Assets\SelectFrameView\Folder2.png" />
+    <None Remove="Assets\SelectFrameView\Folder3.png" />
+    <None Remove="Assets\SelectFrameView\Folder4.png" />
+    <None Remove="Assets\SelectFrameView\GreenLastOddTab.png" />
+    <None Remove="Assets\SelectFrameView\GreenOddTab.png" />
+    <None Remove="Assets\SelectFrameView\icon_header.png" />
+    <None Remove="Assets\SelectFrameView\RedEvenTab.png" />
+    <None Remove="Assets\SelectFrameView\RedLastEvenTab.png" />
+    <None Remove="Assets\SelectFrameView\text_header.png" />
+    <None Remove="Assets\SharedAssets\BackgroundImg.png" />
+    <None Remove="Assets\SharedAssets\NextButton.png" />
+    <None Remove="Assets\SharedAssets\TimerCountdownBg.png" />
+    <None Remove="Assets\SuccessPayment\paymentSuccessCard.png" />
+    <None Remove="Assets\TimerAttention\AttentionCard.png" />
+    <None Remove="Assets\Voucher\voucherButton.png" />
+    <None Remove="Assets\Voucher\voucherCard.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\IdleScreen\StartButton.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+  </ItemGroup>
+
+  <ItemGroup>
+    <Resource Include="Assets\AppIcon\lunion_logo.ico">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\EditView\BnWFilterButton.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\EditView\ColdFilterButton.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\EditView\NormalFilterButton.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\EditView\SelectFilterTitleText.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\EditView\WarmFilterButton.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\Fonts\IMFellDWPicaSC-Regular.ttf">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\IdleScreen\HelloThereText.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\IdleScreen\UseVoucherButton.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\Payment\ScanToPayCard.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\PhotoSession\FrameBg.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\PhotoSession\PhotoTakeBg.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\PhotoSession\RetakeButton.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\PhotoSession\startButton.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\PrintingAmount\MinusButton.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\PrintingAmount\PlusButton.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\PrintingAmount\PrintingAmtCard.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\PrintingView\BackButton.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\PrintingView\PrintButton.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\PrintingView\PrintPreviewText.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\ProcedureView\ProcedureItems.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\ProcedureView\ProcedureText.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\QRCodeDownload\finishButton.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\QRCodeDownload\QRCodeCard.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\SelectFrameView\AllFramesTab.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\SelectFrameView\button_select_frame.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\SelectFrameView\Folder1.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\SelectFrameView\Folder2.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\SelectFrameView\Folder3.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\SelectFrameView\Folder4.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\SelectFrameView\GreenLastOddTab.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\SelectFrameView\GreenOddTab.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\SelectFrameView\icon_header.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\SelectFrameView\RedEvenTab.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\SelectFrameView\RedLastEvenTab.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\SelectFrameView\text_header.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\SharedAssets\BackgroundImg.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\SharedAssets\NextButton.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\SharedAssets\TimerCountdownBg.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\SuccessPayment\paymentSuccessCard.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\TimerAttention\AttentionCard.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\Voucher\voucherButton.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+    <Resource Include="Assets\Voucher\voucherCard.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
+  </ItemGroup>
+
+  <ItemGroup>
+    <PackageReference Include="OpenCvSharp4.Windows" Version="4.11.0.20250507" />
+    <PackageReference Include="OpenCvSharp4.WpfExtensions" Version="4.11.0.20250507" />
+    <PackageReference Include="QRCoder" Version="1.7.0" />
+    <PackageReference Include="System.Text.Json" Version="9.0.10" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Folder Include="Assets\Frames\" />
+  </ItemGroup>
+
+</Project>
