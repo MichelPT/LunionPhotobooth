@@ -28,10 +28,10 @@ namespace PhotoboothApp
             //    Karena MainWindow sudah ditetapkan, jendela ini hanya dialog biasa.
             var downloadWindow = new DownloadFramesWindow();
             downloadWindow.ShowDialog();
-            await Task.Run(() => CameraService.Instance.InitializeAsync(0));
 
             // 5. Setelah downloadWindow ditutup, barulah tampilkan MainWindow yang asli.
             mainWindow.Show();
+            await Task.Run(() => CameraService.Instance.InitializeAsync(0));
         }
 
         protected override void OnExit(ExitEventArgs e)
