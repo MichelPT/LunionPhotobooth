@@ -19,7 +19,6 @@ namespace PhotoboothApp
 
             // 2. Buat instance MainWindow Anda terlebih dahulu, tapi JANGAN TAMPILKAN.
             // 0. Inisialisasi kamera di latar belakang.
-            await Task.Run(() => CameraService.Instance.InitializeAsync(0));
             MainWindow mainWindow = new MainWindow();
 
             // 3. Tetapkan sebagai MainWindow EKSPLISIT sebelum jendela lain muncul.
@@ -29,6 +28,7 @@ namespace PhotoboothApp
             //    Karena MainWindow sudah ditetapkan, jendela ini hanya dialog biasa.
             var downloadWindow = new DownloadFramesWindow();
             downloadWindow.ShowDialog();
+            await Task.Run(() => CameraService.Instance.InitializeAsync(0));
 
             // 5. Setelah downloadWindow ditutup, barulah tampilkan MainWindow yang asli.
             mainWindow.Show();
