@@ -11,6 +11,9 @@ namespace PhotoboothApp
         {
             base.OnStartup(e);
 
+            // 0. Inisialisasi kamera di latar belakang.
+            await Task.Run(() => CameraService.Instance.InitializeAsync(0));
+
             // 1. Atur ShutdownMode seperti sebelumnya.
             Application.Current.ShutdownMode = ShutdownMode.OnMainWindowClose;
 
@@ -29,9 +32,6 @@ namespace PhotoboothApp
 
             // 5. Setelah downloadWindow ditutup, barulah tampilkan MainWindow yang asli.
             mainWindow.Show();
-
-            // 6. Inisialisasi kamera di latar belakang.
-            await Task.Run(() => CameraService.Instance.InitializeAsync(0));
         }
 
         protected override void OnExit(ExitEventArgs e)
