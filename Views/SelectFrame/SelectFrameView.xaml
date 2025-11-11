@@ -136,6 +136,7 @@
                 <ScrollViewer 
                   VerticalScrollBarVisibility="Disabled"
                   HorizontalScrollBarVisibility="Hidden"
+                  PanningMode="HorizontalOnly"
                   Margin="0,50,0,30">
                     <ItemsControl ItemsSource="{Binding FilteredFrames}">
                         <ItemsControl.ItemsPanel>
