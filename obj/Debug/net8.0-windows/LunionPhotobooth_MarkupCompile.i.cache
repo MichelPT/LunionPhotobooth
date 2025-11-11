@@ -1,7 +1,7 @@
 ﻿LunionPhotobooth
 1.0.0.0
 
-exe
+winexe
 C#
 .cs
 C:\Projects\lunionphotobooth-app\obj\Debug\net8.0-windows\
@@ -16,5 +16,5 @@ C:\Projects\lunionphotobooth-app\App.xaml
 204-597134902
 MainWindow.xaml;Views\DownloadFramesWindow\DownloadFramesWindow.xaml;Views\Edit\EditView.xaml;Views\Idle\IdleView.xaml;Views\Payment\PaymentView.xaml;Views\PhotoSession\PhotoSession.xaml;Views\PrintingAmount\PrintingAmount.xaml;Views\Procedures\ProceduresView.xaml;Views\QRCodeDownload\QRCodeDownloadView.xaml;Views\SelectFrame\SelectFrameView.xaml;Views\SendAndPrint\SendAndPrintView.xaml;Views\SuccessPayment\SuccessPayment.xaml;Views\TimerAttention\TimerAttentionView.xaml;Views\Voucher\VoucherPage.xaml;
 
-True
+False
 

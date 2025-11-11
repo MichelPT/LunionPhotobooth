@@ -119,6 +119,9 @@ namespace PhotoboothApp.Views.SelectFrame
             this.Loaded += SelectFrameView_Loaded;
             this.Unloaded += SelectFrameView_Unloaded;
             LoadFrames();
+            
+            // Enable touch scrolling
+            this.IsManipulationEnabled = true;
         }
 
         private void SelectFrameView_Loaded(object sender, RoutedEventArgs e)
@@ -126,6 +129,12 @@ namespace PhotoboothApp.Views.SelectFrame
             // Subscribe to session timer
             SessionManager.TimerTick += OnSessionTimerTick;
             OnSessionTimerTick(SessionManager.GetRemainingTime());
+            
+            // Enable touch manipulation on ScrollViewer
+            if (FrameScrollViewer != null)
+            {
+                FrameScrollViewer.IsManipulationEnabled = true;
+            }
         }
 
         private void SelectFrameView_Unloaded(object sender, RoutedEventArgs e)
@@ -348,6 +357,16 @@ namespace PhotoboothApp.Views.SelectFrame
             if (_selectedFrame != null && NavigationService != null)
             {
                 NavigationService.Navigate(new PhotoSessionView(_selectedFrame));
+            }
+        }
+
+        private void FrameScrollViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
+        {
+            // Enable horizontal scrolling with mouse wheel
+            if (sender is ScrollViewer scrollViewer)
+            {
+                scrollViewer.ScrollToHorizontalOffset(scrollViewer.HorizontalOffset - e.Delta);
+                e.Handled = true;
             }
         }
 
