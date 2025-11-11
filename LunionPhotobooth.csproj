@@ -1,12 +1,19 @@
 ﻿<Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <OutputType>WinExe</OutputType>
+    <OutputType>Exe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
   </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="Assets\Frames\**" />
+    <EmbeddedResource Remove="Assets\Frames\**" />
+    <None Remove="Assets\Frames\**" />
+    <Page Remove="Assets\Frames\**" />
+  </ItemGroup>
 
   <ItemGroup>
     <None Remove="Assets\EditView\BnWFilterButton.png" />
@@ -130,6 +137,9 @@
     <Resource Include="Assets\QRCodeDownload\finishButton.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Resource>
+    <Resource Include="Assets\QRCodeDownload\EmailCard.png">
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Resource>
     <Resource Include="Assets\QRCodeDownload\QRCodeCard.png">
       <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
     </Resource>
@@ -193,14 +203,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <PackageReference Include="H264Sharp" Version="1.6.0" />
     <PackageReference Include="OpenCvSharp4.Windows" Version="4.11.0.20250507" />
     <PackageReference Include="OpenCvSharp4.WpfExtensions" Version="4.11.0.20250507" />
     <PackageReference Include="QRCoder" Version="1.7.0" />
     <PackageReference Include="System.Text.Json" Version="9.0.10" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <Folder Include="Assets\Frames\" />
   </ItemGroup>
 
 </Project>

@@ -20,6 +20,7 @@ namespace PhotoboothApp.Views.SendAndPrint
             InitializeComponent();
             _finalImagePath = finalImagePath;
             this.Loaded += Page_Loaded;
+            this.Unloaded += Page_Unloaded;
         }
 
         private void Page_Loaded(object sender, RoutedEventArgs e)
@@ -39,6 +40,27 @@ namespace PhotoboothApp.Views.SendAndPrint
 
             // Initialize default printer
             InitializeDefaultPrinter();
+            
+            // Subscribe to session timer
+            SessionManager.TimerTick += OnSessionTimerTick;
+           OnSessionTimerTick(SessionManager.GetRemainingTime());
+        }
+
+        private void Page_Unloaded(object sender, RoutedEventArgs e)
+        {
+            // Unsubscribe from session timer
+            SessionManager.TimerTick -= OnSessionTimerTick;
+        }
+
+        private void OnSessionTimerTick(TimeSpan remainingTime)
+        {
+            Dispatcher.Invoke(() =>
+            {
+                if (SessionTimerText != null)
+                {
+                    SessionTimerText.Text = remainingTime.ToString(@"mm\:ss");
+                }
+            });
         }
 
         private void InitializeDefaultPrinter()
@@ -73,6 +95,10 @@ namespace PhotoboothApp.Views.SendAndPrint
 
             try
             {
+                // ✅ STOP THE TIMER - User clicked print, session is complete
+                SessionManager.StopSessionTimer();
+                Console.WriteLine("🖨️ Print button clicked - timer stopped");
+
                 // Start printing in background task
                 _ = Task.Run(() =>
                 {

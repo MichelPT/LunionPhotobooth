@@ -20,6 +20,22 @@
     <Grid>
         <!-- Lapisan 1: Latar Belakang Utama --><Image Source="/Assets/SharedAssets/BackgroundImg.png" Stretch="Uniform"/>
 
+        <!-- Timer at Top Right -->
+        <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,20,150,0" MaxWidth="280" MaxHeight="80">
+      <Grid>
+        <Image Source="/Assets/SharedAssets/TimerCountdownBg.png" Stretch="Fill"/>
+ <TextBlock x:Name="SessionTimerText" Text="05:00" 
+          Foreground="#5B660F"
+      FontSize="60"
+ FontWeight="Bold"
+   HorizontalAlignment="Center" Height="80" VerticalAlignment="Top">
+    <TextBlock.FontFamily>
+    <FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</FontFamily>
+       </TextBlock.FontFamily>
+  </TextBlock>
+   </Grid>
+ </Border>
+
         <!-- Lapisan 2: Konten Halaman --><Border HorizontalAlignment="Left" VerticalAlignment="Center" Margin="310,0,0,0">
             <Grid>
                 <Grid.RowDefinitions>

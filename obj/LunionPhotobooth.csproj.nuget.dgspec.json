@@ -1,23 +1,23 @@
 {
   "format": 1,
   "restore": {
-    "C:\\Projects\\LunionPhotoboothApp\\LunionPhotobooth\\LunionPhotobooth.csproj": {}
+    "C:\\Projects\\lunionphotobooth-app\\LunionPhotobooth.csproj": {}
   },
   "projects": {
-    "C:\\Projects\\LunionPhotoboothApp\\LunionPhotobooth\\LunionPhotobooth.csproj": {
+    "C:\\Projects\\lunionphotobooth-app\\LunionPhotobooth.csproj": {
       "version": "1.0.0",
       "restore": {
-        "projectUniqueName": "C:\\Projects\\LunionPhotoboothApp\\LunionPhotobooth\\LunionPhotobooth.csproj",
+        "projectUniqueName": "C:\\Projects\\lunionphotobooth-app\\LunionPhotobooth.csproj",
         "projectName": "LunionPhotobooth",
-        "projectPath": "C:\\Projects\\LunionPhotoboothApp\\LunionPhotobooth\\LunionPhotobooth.csproj",
-        "packagesPath": "C:\\Users\\ACERSG\\.nuget\\packages\\",
-        "outputPath": "C:\\Projects\\LunionPhotoboothApp\\LunionPhotobooth\\obj\\",
+        "projectPath": "C:\\Projects\\lunionphotobooth-app\\LunionPhotobooth.csproj",
+        "packagesPath": "C:\\Users\\Informatics\\.nuget\\packages\\",
+        "outputPath": "C:\\Projects\\lunionphotobooth-app\\obj\\",
         "projectStyle": "PackageReference",
         "fallbackFolders": [
           "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
         ],
         "configFilePaths": [
-          "C:\\Users\\ACERSG\\AppData\\Roaming\\NuGet\\NuGet.Config",
+          "C:\\Users\\Informatics\\AppData\\Roaming\\NuGet\\NuGet.Config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
           "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
         ],
@@ -50,6 +50,10 @@
         "net8.0-windows7.0": {
           "targetAlias": "net8.0-windows",
           "dependencies": {
+            "H264Sharp": {
+              "target": "Package",
+              "version": "[1.6.0, )"
+            },
             "OpenCvSharp4.Windows": {
               "target": "Package",
               "version": "[4.11.0.20250507, )"

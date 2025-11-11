@@ -1,10 +1,13 @@
 ﻿using PhotoboothApp.Views.Idle;
-using QRCoder; // Pastikan Anda sudah menginstal paket NuGet QRCoder
+using QRCoder;
 using System;
-using System.IO; // Diperlukan untuk Path.GetDirectoryName
+using System.Diagnostics;
+using System.IO;
 using System.Net.Http;
-using System.Net.Http.Json; // Membutuhkan paket System.Net.Http.Json
+using System.Net.Http.Json;
+using System.Runtime.InteropServices;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
@@ -14,117 +17,417 @@ namespace PhotoboothApp.Views.QRCodeDownload
 {
     public partial class QRCodeDownloadView : Page
     {
-        private readonly string _sessionFolderPath; // Ini akan menyimpan "C:/folder/12013980512"
-        private static readonly HttpClient client = new HttpClient();
+  private readonly string _sessionFolderPath;
+    private readonly string _sessionId;
+ private string? _googleDriveUrl;
+private int _photoCount = 0;
+  private bool _videoIncluded = false;
+ private static readonly HttpClient client = new HttpClient { Timeout = TimeSpan.FromMinutes(5) };
 
-        // Konstruktor sekarang menerima path file lengkap
-        public QRCodeDownloadView(string imageFilePath) // Ini menerima "C:/folder/12013980512/final.png"
+      public QRCodeDownloadView(string imageFilePath)
         {
-            InitializeComponent();
+    InitializeComponent();
 
-            // --- INI PERBAIKANNYA ---
-            // Ekstrak path direktori (folder) dari path file lengkap
-            _sessionFolderPath = System.IO.Path.GetDirectoryName(imageFilePath) ?? "";
-            // --- AKHIR PERBAIKAN ---
+         _sessionFolderPath = Path.GetDirectoryName(imageFilePath) ?? "";
+ _sessionId = Path.GetFileName(_sessionFolderPath);
 
-            this.Loaded += QRCodeDownloadView_Loaded;
+      // Count photos and check for video
+      if (Directory.Exists(_sessionFolderPath))
+{
+       _photoCount = Directory.GetFiles(_sessionFolderPath, "photo_*.jpg").Length;
+   _videoIncluded = File.Exists(Path.Combine(_sessionFolderPath, "animation.mp4"));
+ }
+
+  this.Loaded += QRCodeDownloadView_Loaded;
+     this.Unloaded += QRCodeDownloadView_Unloaded;
+   }
+
+     private async void QRCodeDownloadView_Loaded(object sender, RoutedEventArgs e)
+ {
+  // Show loading indicator, hide QR code initially
+        var loadingIndicator = FindName("LoadingIndicator") as StackPanel;
+ if (loadingIndicator != null)
+    loadingIndicator.Visibility = Visibility.Visible;
+         
+   var qrPlaceholder = FindName("QRCodePlaceholder") as Border;
+     if (qrPlaceholder != null)
+   qrPlaceholder.Visibility = Visibility.Collapsed;
+
+   // ✅ Don't subscribe to timer - it was stopped in SendAndPrintView
+        // Timer should no longer be running after print
+ // SessionManager.TimerTick += OnSessionTimerTick;
+   
+   // Hide the timer display since session is complete
+    var sessionTimer = FindName("SessionTimerText") as TextBlock;
+var timerBorder = sessionTimer?.Parent as Border;
+  if (timerBorder != null)
+        {
+     timerBorder.Visibility = Visibility.Collapsed;
+        Console.WriteLine("⏹️ Timer hidden - session complete");
+   }
+
+ // Upload in background and get Google Drive URL
+  await UploadAndUpdateQRCodeAsync();
+   }
+
+    private void QRCodeDownloadView_Unloaded(object sender, RoutedEventArgs e)
+{
+     // Timer already stopped, no need to unsubscribe
+        // SessionManager.TimerTick -= OnSessionTimerTick;
+   }
+
+ private void OnSessionTimerTick(TimeSpan remainingTime)
+        {
+       Dispatcher.Invoke(() =>
+     {
+    var sessionTimer = FindName("SessionTimerText") as TextBlock;
+     if (sessionTimer != null)
+ {
+  sessionTimer.Text = remainingTime.ToString(@"mm\:ss");
         }
-
-        private async void QRCodeDownloadView_Loaded(object sender, RoutedEventArgs e)
-        {
-            await LoadAndGenerateQRCodeAsync();
-        }
-
-        private async Task LoadAndGenerateQRCodeAsync()
-        {
-            // Pastikan UI dalam keadaan loading
-            LoadingText.Visibility = Visibility.Visible;
-            QRCodePlaceholder.Visibility = Visibility.Collapsed;
-            FinishButton.Visibility = Visibility.Collapsed;
-
-            // Periksa apakah path folder valid setelah diekstrak
-            if (string.IsNullOrEmpty(_sessionFolderPath))
+ });
+}
+    private async Task UploadAndUpdateQRCodeAsync()
+   {
+  if (string.IsNullOrEmpty(_sessionFolderPath))
             {
-                LoadingText.Text = "Error: Path folder tidak valid.";
-                MessageBox.Show("Tidak dapat menemukan folder sesi dari path file yang diberikan.", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                FinishButton.Visibility = Visibility.Visible;
-                return;
-            }
+       return;
+       }
+
+      try
+     {
+  string backendUrl = "http://localhost:5000/api/upload/googledrive";
+       var requestData = new { LocalFolderPath = _sessionFolderPath };
+
+ Console.WriteLine($"📤 Uploading folder: {_sessionFolderPath}");
+
+var response = await client.PostAsJsonAsync(backendUrl, requestData);
+
+  if (!response.IsSuccessStatusCode)
+  {
+       var errorContent = await response.Content.ReadAsStringAsync();
+        throw new Exception($"Upload failed: {response.StatusCode} - {errorContent}");
+      }
+
+    // Parse response
+     var responseContent = await response.Content.ReadAsStringAsync();
+     using var jsonDoc = JsonDocument.Parse(responseContent);
+       _googleDriveUrl = jsonDoc.RootElement.GetProperty("shareableUrl").GetString();
+
+      if (string.IsNullOrEmpty(_googleDriveUrl))
+    {
+       throw new Exception("No shareable URL received from server");
+      }
+
+ Console.WriteLine($"✅ Upload successful! URL: {_googleDriveUrl}");
+
+    // Generate QR code with real download URL
+       var qrImage = GenerateQRCodeImage(_googleDriveUrl);
+   
+    // Only show QR code AFTER image is successfully generated
+     QrImage.Source = qrImage;
+      
+// Hide loading indicator and show QR code
+    var loadingIndicator = FindName("LoadingIndicator") as StackPanel;
+if (loadingIndicator != null)
+  loadingIndicator.Visibility = Visibility.Collapsed;
+    
+   var qrPlaceholder = FindName("QRCodePlaceholder") as Border;
+     if (qrPlaceholder != null)
+      qrPlaceholder.Visibility = Visibility.Visible;
+    
+      Console.WriteLine("✅ QR code displayed with Google Drive URL");
+        }
+   catch (HttpRequestException httpEx)
+            {
+      Console.WriteLine($"❌ Network error: {httpEx.Message}");
+        HandleUploadError("Network error - Backend not running");
+    }
+    catch (TaskCanceledException)
+        {
+Console.WriteLine($"❌ Upload timeout");
+HandleUploadError("Upload timed out");
+      }
+  catch (Exception ex)
+   {
+    Console.WriteLine($"❌ Upload error: {ex.Message}");
+  HandleUploadError($"Upload failed: {ex.Message}");
+   }
+        }
+
+        private void HandleUploadError(string errorMessage)
+     {
+    try
+ {
+     Console.WriteLine($"⚠️ {errorMessage}");
+  
+  // Generate QR code with local folder path as fallback
+  string fallbackQrData = $"Photos saved locally:\n{_sessionFolderPath}";
+  var qrImage = GenerateQRCodeImage(fallbackQrData);
+    
+   // Hide loading indicator and show QR code with fallback data
+        var loadingIndicator = FindName("LoadingIndicator") as StackPanel;
+    if (loadingIndicator != null)
+  loadingIndicator.Visibility = Visibility.Collapsed;
+    
+   var qrPlaceholder = FindName("QRCodePlaceholder") as Border;
+   if (qrPlaceholder != null)
+       qrPlaceholder.Visibility = Visibility.Visible;
+    
+ if (QrImage != null)
+ QrImage.Source = qrImage;
+ }
+   catch (Exception ex)
+    {
+      Console.WriteLine($"Error handling upload failure: {ex.Message}");
+    
+       // Still hide loading indicator even if fallback fails
+     var loadingIndicator = FindName("LoadingIndicator") as StackPanel;
+      if (loadingIndicator != null)
+         loadingIndicator.Visibility = Visibility.Collapsed;
+ }
+   }
+
+  // Email input text changed handler
+  private void EmailInputBox_TextChanged(object sender, TextChangedEventArgs e)
+ {
+   string email = EmailInputBox.Text.Trim();
+
+// Hide/show hint text
+    if (EmailHintText != null)
+  {
+  EmailHintText.Visibility = string.IsNullOrEmpty(email) ? Visibility.Visible : Visibility.Collapsed;
+ }
+
+      // Validate email
+   bool isValid = IsValidEmail(email);
+
+SendEmailButton.IsEnabled = isValid;
+        SendEmailButton.Opacity = isValid ? 1.0 : 0.5;
+        }
+
+      // Email input got focus - show Windows touch keyboard
+        private void EmailInputBox_GotFocus(object sender, RoutedEventArgs e)
+        {
+       ShowTouchKeyboard();
+        }
+
+  // Show Windows on-screen touch keyboard using InputPane (no elevation required)
+   private void ShowTouchKeyboard()
+        {
+ try
+  {
+ // Method 1: Try using InputPane API (Windows 10+)
+var inputPane = InputPaneInterop.GetForWindow(new System.Windows.Interop.WindowInteropHelper(Window.GetWindow(this)).Handle);
+      inputPane?.TryShow();
+       }
+  catch
+    {
+     try
+    {
+   // Method 2: Fallback to TabTip.exe without elevation
+  var processInfo = new ProcessStartInfo
+         {
+      FileName = "cmd.exe",
+  Arguments = "/c start tabtip.exe",
+      CreateNoWindow = true,
+   UseShellExecute = false
+       };
+   Process.Start(processInfo);
+  }
+  catch (Exception ex)
+   {
+  Console.WriteLine($"Failed to show touch keyboard: {ex.Message}");
+     // Silently fail - keyboard might not be available
+}
+  }
+   }
+
+   // Email validation
+        private bool IsValidEmail(string email)
+ {
+     if (string.IsNullOrWhiteSpace(email)) return false;
+
+ try
+ {
+// Simple regex for email validation
+         var regex = new Regex(@"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$");
+   return regex.IsMatch(email);
+   }
+       catch
+  {
+   return false;
+     }
+   }
+
+        // Send email button handler
+        private async void SendEmailButton_Click(object sender, RoutedEventArgs e)
+     {
+ string recipientEmail = EmailInputBox.Text.Trim();
+
+if (string.IsNullOrEmpty(_googleDriveUrl))
+     {
+ MessageBox.Show("Photos are still uploading. Please wait...", "Upload in Progress",
+ MessageBoxButton.OK, MessageBoxImage.Information);
+ return;
+     }
+
+   if (!IsValidEmail(recipientEmail))
+   {
+    MessageBox.Show("Please enter a valid email address.", "Invalid Email",
+     MessageBoxButton.OK, MessageBoxImage.Warning);
+ return;
+      }
 
             try
-            {
-                // 1. Panggil backend Anda untuk mengunggah folder
-                // !!! PENTING: Ganti '5000' dengan port backend Anda yang benar
-                string backendUrl = "http://localhost:5000/api/upload/googledrive";
-                var requestData = new { LocalFolderPath = _sessionFolderPath };
+   {
+ // Disable button and show loading
+ SendEmailButton.IsEnabled = false;
+   SendEmailButton.Opacity = 0.5;
 
-                var response = await client.PostAsJsonAsync(backendUrl, requestData);
+       // Send email via API
+ await SendPhotoEmailAsync(recipientEmail, _googleDriveUrl);
 
-                if (!response.IsSuccessStatusCode)
-                {
-                    var errorContent = await response.Content.ReadAsStringAsync();
-                    throw new Exception($"Gagal mengunggah ke server: {errorContent}");
-                }
+  // Email sent successfully - stop and reset timer
+  SessionManager.StopSessionTimer();
+        SessionManager.ResetSessionTimer();
+       Console.WriteLine("📧 Email sent - timer stopped");
 
-                var responseContent = await response.Content.ReadAsStringAsync();
-                using var jsonDoc = JsonDocument.Parse(responseContent);
-                var shareableUrl = jsonDoc.RootElement.GetProperty("shareableUrl").GetString();
+     // Navigate back to idle after short delay
+     await Task.Delay(2000);
+   NavigateToIdle();
+  }
+   catch (Exception ex)
+    {
+   Console.WriteLine($"Error sending email: {ex.Message}");
 
-                if (string.IsNullOrEmpty(shareableUrl))
-                {
-                    throw new Exception("URL berbagi tidak diterima dari server.");
-                }
+    MessageBox.Show($"Failed to send email:\n{ex.Message}\n\nPlease try again or scan the QR code.",
+  "Error", MessageBoxButton.OK, MessageBoxImage.Error);
 
-                // 2. Buat QR code dari URL
-                QRCodeGenerator qrGenerator = new QRCodeGenerator();
-                QRCodeData qrCodeData = qrGenerator.CreateQrCode(shareableUrl, QRCodeGenerator.ECCLevel.Q);
-                PngByteQRCode qrCode = new PngByteQRCode(qrCodeData);
-                byte[] qrCodeBytes = qrCode.GetGraphic(20);
+    SendEmailButton.IsEnabled = true;
+ SendEmailButton.Opacity = 1.0;
+      }
+  }
 
-                // 3. Tampilkan QR code
-                QrImage.Source = ConvertBytesToBitmapImage(qrCodeBytes);
-
-                // Tampilkan hasilnya
-                LoadingText.Visibility = Visibility.Collapsed;
-                QRCodePlaceholder.Visibility = Visibility.Visible;
-                FinishButton.Visibility = Visibility.Visible;
-            }
-            catch (Exception ex)
-            {
-                // Tampilkan error jika terjadi
-                LoadingText.Text = "Gagal membuat QR Code.";
-                MessageBox.Show($"Terjadi kesalahan: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                FinishButton.Visibility = Visibility.Visible;
-            }
-        }
-
-        private BitmapImage ConvertBytesToBitmapImage(byte[] imageData)
+  // Send email via API
+        private async Task SendPhotoEmailAsync(string recipientEmail, string googleDriveLink)
         {
-            if (imageData == null || imageData.Length == 0) return null;
-            var image = new BitmapImage();
-            using (var mem = new MemoryStream(imageData))
-            {
-                mem.Position = 0;
-                image.BeginInit();
-                image.CreateOptions = BitmapCreateOptions.PreservePixelFormat;
-                image.CacheOption = BitmapCacheOption.OnLoad;
-                image.UriSource = null;
-                image.StreamSource = mem;
-                image.EndInit();
-            }
-            image.Freeze();
-            return image;
+      string backendUrl = "http://localhost:5000/api/email/send-photos";
+
+  var requestData = new
+  {
+     recipientEmail = recipientEmail,
+ googleDriveLink = googleDriveLink,
+  customSubject = "📸 Your Photobooth Memories Are Ready!",
+ customMessage = "Thank you for celebrating with us! We hope you had an amazing time.",
+        sessionDate = DateTime.Now,
+ photoCount = _photoCount,
+    videoIncluded = _videoIncluded
+       };
+
+      Console.WriteLine($"📧 Sending email to: {recipientEmail}");
+
+     var response = await client.PostAsJsonAsync(backendUrl, requestData);
+
+       if (!response.IsSuccessStatusCode)
+   {
+     var errorContent = await response.Content.ReadAsStringAsync();
+     throw new Exception($"Email API failed: {response.StatusCode} - {errorContent}");
+  }
+
+   var responseContent = await response.Content.ReadAsStringAsync();
+      Console.WriteLine($"✅ Email sent successfully: {responseContent}");
+     }
+
+      // Skip button handler
+  private void SkipButton_Click(object sender, RoutedEventArgs e)
+    {
+        // Stop and reset timer
+     SessionManager.StopSessionTimer();
+    SessionManager.ResetSessionTimer();
+       
+   Console.WriteLine("⏭️ Skip button clicked - navigating to Idle");
+      NavigateToIdle();
+ }
+
+        // Navigate to Idle view
+        private void NavigateToIdle()
+        {
+    if (NavigationService != null)
+ {
+      NavigationService.Navigate(new IdleView());
+  }
+  }
+
+        // Generate QR Code image from data
+        private BitmapImage GenerateQRCodeImage(string data)
+   {
+      try
+{
+    QRCodeGenerator qrGenerator = new QRCodeGenerator();
+  QRCodeData qrCodeData = qrGenerator.CreateQrCode(data, QRCodeGenerator.ECCLevel.Q);
+     PngByteQRCode qrCode = new PngByteQRCode(qrCodeData);
+  byte[] qrCodeBytes = qrCode.GetGraphic(20);
+
+return ConvertBytesToBitmapImage(qrCodeBytes);
+ }
+ catch (Exception ex)
+    {
+    Console.WriteLine($"Error generating QR code: {ex.Message}");
+ throw;
+       }
         }
 
-        private void FinishButton_Click(object sender, RoutedEventArgs e)
+     // Convert byte array to BitmapImage
+        private BitmapImage? ConvertBytesToBitmapImage(byte[] imageData)
+  {
+if (imageData == null || imageData.Length == 0) return null;
+
+       var image = new BitmapImage();
+      using (var mem = new MemoryStream(imageData))
+ {
+    mem.Position = 0;
+    image.BeginInit();
+ image.CreateOptions = BitmapCreateOptions.PreservePixelFormat;
+  image.CacheOption = BitmapCacheOption.OnLoad;
+     image.UriSource = null;
+        image.StreamSource = mem;
+     image.EndInit();
+      }
+ image.Freeze();
+   return image;
+   }
+  }
+
+    // InputPane interop for Windows 10+ touch keyboard (no elevation required)
+    internal static class InputPaneInterop
+    {
+        [ComImport, Guid("75CF2C57-9195-4931-8332-F0B409E916AF")]
+     [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+        internal interface IInputPaneInterop
+    {
+      void GetForWindow([In] IntPtr appWindow, [In] ref Guid riid, [Out, MarshalAs(UnmanagedType.IUnknown)] out object inputPane);
+  }
+
+        public static dynamic? GetForWindow(IntPtr hwnd)
         {
-            if (NavigationService != null)
-            {
-                // Hapus sesi timer global saat kembali ke Idle
-                SessionManager.StopSessionTimer();
-                NavigationService.Navigate(new IdleView());
-            }
+   try
+  {
+     var inputPaneGuid = new Guid("640885CF-4F89-4C2F-9B2F-7F0AE9BC38E7");
+var inputPaneType = Type.GetTypeFromCLSID(new Guid("4ce576fa-83dc-4F88-951c-9d0782b4e376"));
+   if (inputPaneType == null) return null;
+
+    var inputPaneInterop = Activator.CreateInstance(inputPaneType) as IInputPaneInterop;
+     if (inputPaneInterop == null) return null;
+
+    inputPaneInterop.GetForWindow(hwnd, ref inputPaneGuid, out var inputPane);
+         return inputPane;
+  }
+  catch
+   {
+  return null;
+  }
         }
-    }
+}
 }
 

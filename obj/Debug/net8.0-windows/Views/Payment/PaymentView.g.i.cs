@@ -69,7 +69,7 @@ namespace PhotoboothApp.Views.Payment {
                 return;
             }
             _contentLoaded = true;
-            System.Uri resourceLocater = new System.Uri("/LunionPhotobooth;V1.0.0.0;component/views/payment/paymentview.xaml", System.UriKind.Relative);
+            System.Uri resourceLocater = new System.Uri("/LunionPhotobooth;component/views/payment/paymentview.xaml", System.UriKind.Relative);
             
             #line 1 "..\..\..\..\..\Views\Payment\PaymentView.xaml"
             System.Windows.Application.LoadComponent(this, resourceLocater);

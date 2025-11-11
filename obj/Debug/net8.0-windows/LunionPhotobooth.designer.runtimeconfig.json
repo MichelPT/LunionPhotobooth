@@ -12,8 +12,8 @@
       }
     ],
     "additionalProbingPaths": [
-      "C:\\Users\\ACERSG\\.dotnet\\store\\|arch|\\|tfm|",
-      "C:\\Users\\ACERSG\\.nuget\\packages",
+      "C:\\Users\\Informatics\\.dotnet\\store\\|arch|\\|tfm|",
+      "C:\\Users\\Informatics\\.nuget\\packages",
       "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
     ],
     "configProperties": {

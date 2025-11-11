@@ -25,18 +25,19 @@
   <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,50,0,0">
 
   <!-- Text Input for Voucher Code -->
-     <Grid Width="500" Height="80" Margin="0,0,0,30">
+     <Grid Width="500" Height="80" Margin="0,100,0,30">
          <!-- Actual TextBox -->
     <TextBox x:Name="VoucherTextBox"
       FontSize="48"
   FontWeight="Bold"
          Foreground="#FFAF3925"
  Background="Transparent"
-          BorderThickness="0"
+      BorderThickness="0"
  Padding="20,15"
                   VerticalContentAlignment="Center"
             HorizontalAlignment="Stretch"
-   TextChanged="VoucherTextBox_TextChanged">
+   TextChanged="VoucherTextBox_TextChanged"
+            GotFocus="VoucherTextBox_GotFocus">
           <TextBox.FontFamily>
            <FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</FontFamily>
       </TextBox.FontFamily>

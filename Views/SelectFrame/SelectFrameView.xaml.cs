@@ -73,7 +73,7 @@ namespace PhotoboothApp.Views.SelectFrame
         public ObservableCollection<string> Categories { get; set; } = new();
         public ObservableCollection<FrameModel> FilteredFrames { get; set; } = new();
 
-        private string _selectedCategory = "All Frame";
+        private string _selectedCategory = "";
         public string SelectedCategory
         {
             get => _selectedCategory;
@@ -116,15 +116,47 @@ namespace PhotoboothApp.Views.SelectFrame
         {
             InitializeComponent();
             DataContext = this;
+            this.Loaded += SelectFrameView_Loaded;
+            this.Unloaded += SelectFrameView_Unloaded;
             LoadFrames();
+        }
+
+        private void SelectFrameView_Loaded(object sender, RoutedEventArgs e)
+        {
+            // Subscribe to session timer
+            SessionManager.TimerTick += OnSessionTimerTick;
+            OnSessionTimerTick(SessionManager.GetRemainingTime());
+        }
+
+        private void SelectFrameView_Unloaded(object sender, RoutedEventArgs e)
+        {
+            // Unsubscribe from session timer
+            SessionManager.TimerTick -= OnSessionTimerTick;
+        }
+
+        private void OnSessionTimerTick(TimeSpan remainingTime)
+        {
+            Dispatcher.Invoke(() =>
+            {
+                if (SessionTimerText != null)
+                {
+                    SessionTimerText.Text = remainingTime.ToString(@"mm\:ss");
+                }
+            });
         }
 
         private void UpdateFolderBackground()
         {
             int categoryIndex = Categories.IndexOf(SelectedCategory);
-            if (categoryIndex >= 0 && categoryIndex <= 3)
+            if (categoryIndex >= 0 && categoryIndex < 4)
             {
                 FolderBackgroundPath = $"/Assets/SelectFrameView/Folder{categoryIndex + 1}.png";
+            }
+            else if (categoryIndex >= 4)
+            {
+                // Cycle through folders if more than 4 categories
+                int folderNum = (categoryIndex % 4) + 1;
+                FolderBackgroundPath = $"/Assets/SelectFrameView/Folder{folderNum}.png";
             }
             else
             {
@@ -248,7 +280,6 @@ namespace PhotoboothApp.Views.SelectFrame
         private void LoadCategories()
         {
             Categories.Clear();
-            Categories.Add("All Frame");
 
             var distinctCategories = _allFrames
                 .Select(f => f.Category)
@@ -264,10 +295,10 @@ namespace PhotoboothApp.Views.SelectFrame
                 }
             }
 
-            // Set default category if no frames loaded
-            if (Categories.Count == 1)
+            // Set first category as default
+            if (Categories.Count > 0)
             {
-                SelectedCategory = "All Frame";
+                SelectedCategory = Categories[0];
             }
         }
 
@@ -277,8 +308,9 @@ namespace PhotoboothApp.Views.SelectFrame
             _selectedFrame = null;
             SelectButtonVisibility = Visibility.Collapsed;
 
-            var framesToShow = SelectedCategory == "All Frame"
-                ? _allFrames
+            // Only show frames from selected category (no "All Frame" option)
+            var framesToShow = string.IsNullOrEmpty(SelectedCategory)
+                ? Enumerable.Empty<FrameModel>()
                 : _allFrames.Where(f => f.Category == SelectedCategory);
 
             foreach (var frame in framesToShow)

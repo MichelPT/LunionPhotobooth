@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Windows;
 using System.Windows.Threading;
 
 namespace PhotoboothApp
@@ -9,11 +10,11 @@ namespace PhotoboothApp
         private static TimeSpan _remainingTime;
 
         public static event Action<TimeSpan>? TimerTick;
+        public static event Action? TimerExpired; // ✅ NEW: Event when timer reaches 00:00
 
         // Properti publik untuk mendapatkan waktu tersisa saat ini
         public static TimeSpan RemainingTime => _remainingTime;
 
-        // --- TAMBAHAN BARU: Metode untuk mendapatkan waktu tersisa ---
         /// <summary>
         /// Mengembalikan waktu tersisa saat ini pada timer sesi.
         /// </summary>
@@ -21,7 +22,6 @@ namespace PhotoboothApp
         {
             return _remainingTime;
         }
-        // --- AKHIR TAMBAHAN BARU ---
 
         public static void StartSessionTimer()
         {
@@ -47,6 +47,15 @@ namespace PhotoboothApp
         public static void StopSessionTimer()
         {
             _sessionTimer?.Stop();
+            _sessionTimer = null;
+            Console.WriteLine("⏹️ Session timer stopped");
+        }
+
+        public static void ResetSessionTimer()
+        {
+            StopSessionTimer();
+            _remainingTime = TimeSpan.Zero;
+            Console.WriteLine("🔄 Session timer reset");
         }
 
         private static void OnTimerTick(object? sender, EventArgs e)
@@ -54,14 +63,17 @@ namespace PhotoboothApp
             if (_remainingTime > TimeSpan.Zero)
             {
                 _remainingTime = _remainingTime.Subtract(TimeSpan.FromSeconds(1));
+                TimerTick?.Invoke(_remainingTime);
             }
             else
             {
+                // Timer reached 00:00
                 _sessionTimer?.Stop();
-                // Opsional: Tambahkan logika jika waktu habis (misal: kembali ke Idle)
-            }
+                Console.WriteLine("⏰ Session timer expired - navigating to Idle");
 
-            TimerTick?.Invoke(_remainingTime);
+                // Trigger expiration event
+                TimerExpired?.Invoke();
+            }
         }
     }
 }

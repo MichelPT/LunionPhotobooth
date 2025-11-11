@@ -2,6 +2,72 @@
   "version": 3,
   "targets": {
     "net8.0-windows7.0": {
+      "H264Sharp/1.6.0": {
+        "type": "package",
+        "compile": {
+          "lib/netstandard2.0/H264Sharp.dll": {
+            "related": ".xml"
+          }
+        },
+        "runtime": {
+          "lib/netstandard2.0/H264Sharp.dll": {
+            "related": ".xml"
+          }
+        },
+        "build": {
+          "build/H264Sharp.targets": {}
+        },
+        "runtimeTargets": {
+          "runtimes/linux-arm/native/H264SharpNative-linux-arm32.so": {
+            "assetType": "native",
+            "rid": "linux-arm"
+          },
+          "runtimes/linux-arm/native/libopenh264-2.4.1-linux-arm.7.so": {
+            "assetType": "native",
+            "rid": "linux-arm"
+          },
+          "runtimes/linux-arm64/native/H264SharpNative-linux-arm64.so": {
+            "assetType": "native",
+            "rid": "linux-arm64"
+          },
+          "runtimes/linux-arm64/native/libopenh264-2.4.1-linux-arm64.7.so": {
+            "assetType": "native",
+            "rid": "linux-arm64"
+          },
+          "runtimes/linux-x64/native/H264SharpNative-linux64.so": {
+            "assetType": "native",
+            "rid": "linux-x64"
+          },
+          "runtimes/linux-x64/native/libopenh264-2.4.1-linux64.7.so": {
+            "assetType": "native",
+            "rid": "linux-x64"
+          },
+          "runtimes/linux-x86/native/H264SharpNative-linux32.so": {
+            "assetType": "native",
+            "rid": "linux-x86"
+          },
+          "runtimes/linux-x86/native/libopenh264-2.4.1-linux32.7.so": {
+            "assetType": "native",
+            "rid": "linux-x86"
+          },
+          "runtimes/win-x64/native/H264SharpNative-win64.dll": {
+            "assetType": "native",
+            "rid": "win-x64"
+          },
+          "runtimes/win-x64/native/openh264-2.4.1-win64.dll": {
+            "assetType": "native",
+            "rid": "win-x64"
+          },
+          "runtimes/win-x86/native/H264SharpNative-win32.dll": {
+            "assetType": "native",
+            "rid": "win-x86"
+          },
+          "runtimes/win-x86/native/openh264-2.4.1-win32.dll": {
+            "assetType": "native",
+            "rid": "win-x86"
+          }
+        }
+      },
       "Microsoft.Win32.SystemEvents/8.0.0": {
         "type": "package",
         "compile": {
@@ -193,6 +259,39 @@
     }
   },
   "libraries": {
+    "H264Sharp/1.6.0": {
+      "sha512": "TLLr+Qzr+pxoKTC8OJkM71ikf1Lv1XcsB+WohwwYzttp3+FNEDNhZPsvx+dIRzAYzCuKgpLHS0NspKP4O/xSkg==",
+      "type": "package",
+      "path": "h264sharp/1.6.0",
+      "files": [
+        ".nupkg.metadata",
+        ".signature.p7s",
+        "Licence.txt",
+        "build/H264Sharp.targets",
+        "h264sharp.1.6.0.nupkg.sha512",
+        "h264sharp.nuspec",
+        "lib/netstandard2.0/H264Sharp.dll",
+        "lib/netstandard2.0/H264Sharp.xml",
+        "runtimes/android-arm/H264SharpNative-android-arm32.so",
+        "runtimes/android-arm/libopenh264-2.4.1-android-arm.7.so",
+        "runtimes/android-arm64/H264SharpNative-android-arm64.so",
+        "runtimes/android-arm64/libopenh264-2.4.1-android-arm64.7.so",
+        "runtimes/android-x64/H264SharpNative-android-x64.so",
+        "runtimes/android-x64/libopenh264-2.4.1-android-x64.7.so",
+        "runtimes/linux-arm/native/H264SharpNative-linux-arm32.so",
+        "runtimes/linux-arm/native/libopenh264-2.4.1-linux-arm.7.so",
+        "runtimes/linux-arm64/native/H264SharpNative-linux-arm64.so",
+        "runtimes/linux-arm64/native/libopenh264-2.4.1-linux-arm64.7.so",
+        "runtimes/linux-x64/native/H264SharpNative-linux64.so",
+        "runtimes/linux-x64/native/libopenh264-2.4.1-linux64.7.so",
+        "runtimes/linux-x86/native/H264SharpNative-linux32.so",
+        "runtimes/linux-x86/native/libopenh264-2.4.1-linux32.7.so",
+        "runtimes/win-x64/native/H264SharpNative-win64.dll",
+        "runtimes/win-x64/native/openh264-2.4.1-win64.dll",
+        "runtimes/win-x86/native/H264SharpNative-win32.dll",
+        "runtimes/win-x86/native/openh264-2.4.1-win32.dll"
+      ]
+    },
     "Microsoft.Win32.SystemEvents/8.0.0": {
       "sha512": "9opKRyOKMCi2xJ7Bj7kxtZ1r9vbzosMvRrdEhVhDz8j8MoBGgB+WmC94yH839NPH+BclAjtQ/pyagvi/8gDLkw==",
       "type": "package",
@@ -514,6 +613,7 @@
   },
   "projectFileDependencyGroups": {
     "net8.0-windows7.0": [
+      "H264Sharp >= 1.6.0",
       "OpenCvSharp4.Windows >= 4.11.0.20250507",
       "OpenCvSharp4.WpfExtensions >= 4.11.0.20250507",
       "QRCoder >= 1.7.0",
@@ -521,23 +621,23 @@
     ]
   },
   "packageFolders": {
-    "C:\\Users\\ACERSG\\.nuget\\packages\\": {},
+    "C:\\Users\\Informatics\\.nuget\\packages\\": {},
     "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages": {}
   },
   "project": {
     "version": "1.0.0",
     "restore": {
-      "projectUniqueName": "C:\\Projects\\LunionPhotoboothApp\\LunionPhotobooth\\LunionPhotobooth.csproj",
+      "projectUniqueName": "C:\\Projects\\lunionphotobooth-app\\LunionPhotobooth.csproj",
       "projectName": "LunionPhotobooth",
-      "projectPath": "C:\\Projects\\LunionPhotoboothApp\\LunionPhotobooth\\LunionPhotobooth.csproj",
-      "packagesPath": "C:\\Users\\ACERSG\\.nuget\\packages\\",
-      "outputPath": "C:\\Projects\\LunionPhotoboothApp\\LunionPhotobooth\\obj\\",
+      "projectPath": "C:\\Projects\\lunionphotobooth-app\\LunionPhotobooth.csproj",
+      "packagesPath": "C:\\Users\\Informatics\\.nuget\\packages\\",
+      "outputPath": "C:\\Projects\\lunionphotobooth-app\\obj\\",
       "projectStyle": "PackageReference",
       "fallbackFolders": [
         "C:\\Program Files (x86)\\Microsoft Visual Studio\\Shared\\NuGetPackages"
       ],
       "configFilePaths": [
-        "C:\\Users\\ACERSG\\AppData\\Roaming\\NuGet\\NuGet.Config",
+        "C:\\Users\\Informatics\\AppData\\Roaming\\NuGet\\NuGet.Config",
         "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.FallbackLocation.config",
         "C:\\Program Files (x86)\\NuGet\\Config\\Microsoft.VisualStudio.Offline.config"
       ],
@@ -570,6 +670,10 @@
       "net8.0-windows7.0": {
         "targetAlias": "net8.0-windows",
         "dependencies": {
+          "H264Sharp": {
+            "target": "Package",
+            "version": "[1.6.0, )"
+          },
           "OpenCvSharp4.Windows": {
             "target": "Package",
             "version": "[4.11.0.20250507, )"

@@ -42,7 +42,7 @@
                        Margin="0,100,50,0" MaxHeight="200"/>
             <!-- Grid untuk menumpuk Kartu Prosedur dan Teksnya -->
             <!-- Sesuaikan MaxWidth/MaxHeight jika perlu agar ukurannya pas -->
-            <Image Grid.Row="1" Source="/Assets/ProcedureView/ProcedureItems.png" MaxHeight="300"
+            <Image Grid.Row="1" Source="/Assets/ProcedureView/ProcedureItems.png" MaxHeight="600"
                        Stretch="Uniform" Margin="0,40,0,0"/>
 
             <!-- StackPanel untuk menempatkan tombol Next di bawah area kartu -->

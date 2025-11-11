@@ -1,0 +1,55 @@
+{
+  "FramePath": "C:\\Projects\\lunionphotobooth-app\\bin\\Debug\\net8.0-windows\\Assets\\Frames\\012_removed_1762854865769.png",
+  "TemplateWidth": 1200,
+  "TemplateHeight": 1800,
+  "Slots": [
+    {
+      "X": 42,
+      "Y": 213,
+      "Width": 514,
+      "Height": 370,
+      "Rotation": 0,
+      "Index": 0
+    },
+    {
+      "X": 633,
+      "Y": 213,
+      "Width": 514,
+      "Height": 370,
+      "Rotation": 0,
+      "Index": 1
+    },
+    {
+      "X": 42,
+      "Y": 706,
+      "Width": 514,
+      "Height": 370,
+      "Rotation": 0,
+      "Index": 2
+    },
+    {
+      "X": 636,
+      "Y": 706,
+      "Width": 515,
+      "Height": 371,
+      "Rotation": 0,
+      "Index": 3
+    },
+    {
+      "X": 38,
+      "Y": 1175,
+      "Width": 521,
+      "Height": 375,
+      "Rotation": 0,
+      "Index": 4
+    },
+    {
+      "X": 635,
+      "Y": 1175,
+      "Width": 516,
+      "Height": 380,
+      "Rotation": 0,
+      "Index": 5
+    }
+  ]
+}
