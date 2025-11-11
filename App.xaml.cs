@@ -11,8 +11,6 @@ namespace PhotoboothApp
         {
             base.OnStartup(e);
 
-            // 0. Inisialisasi kamera di latar belakang.
-            await Task.Run(() => CameraService.Instance.InitializeAsync(0));
 
             // 1. Atur ShutdownMode seperti sebelumnya.
             Application.Current.ShutdownMode = ShutdownMode.OnMainWindowClose;
@@ -20,6 +18,8 @@ namespace PhotoboothApp
             // --- PERBAIKAN: Ubah Urutan ---
 
             // 2. Buat instance MainWindow Anda terlebih dahulu, tapi JANGAN TAMPILKAN.
+            // 0. Inisialisasi kamera di latar belakang.
+            await Task.Run(() => CameraService.Instance.InitializeAsync(0));
             MainWindow mainWindow = new MainWindow();
 
             // 3. Tetapkan sebagai MainWindow EKSPLISIT sebelum jendela lain muncul.
