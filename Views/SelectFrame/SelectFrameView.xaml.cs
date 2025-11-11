@@ -337,6 +337,16 @@ namespace PhotoboothApp.Views.SelectFrame
             }
         }
 
+        // Add touch support for category buttons
+        private void CategoryButton_TouchDown(object sender, TouchEventArgs e)
+        {
+            if (sender is Button button && button.Tag is string category)
+            {
+                SelectedCategory = category;
+                e.Handled = true; // Prevent mouse event from also firing
+            }
+        }
+
         private void Frame_MouseDown(object sender, MouseButtonEventArgs e)
         {
             if ((sender as FrameworkElement)?.DataContext is FrameModel clickedFrame)
@@ -352,11 +362,38 @@ namespace PhotoboothApp.Views.SelectFrame
             }
         }
 
+        // Add touch support for frame selection
+        private void Frame_TouchDown(object sender, TouchEventArgs e)
+        {
+            if ((sender as FrameworkElement)?.DataContext is FrameModel clickedFrame)
+            {
+                foreach (var frame in _allFrames)
+                {
+                    frame.IsSelected = false;
+                }
+
+                clickedFrame.IsSelected = true;
+                _selectedFrame = clickedFrame;
+                SelectButtonVisibility = Visibility.Visible;
+                e.Handled = true; // Prevent bubbling
+            }
+        }
+
         private void SelectButton_Click(object sender, RoutedEventArgs e)
         {
             if (_selectedFrame != null && NavigationService != null)
             {
                 NavigationService.Navigate(new PhotoSessionView(_selectedFrame));
+            }
+        }
+
+        // Add touch support for select button
+        private void SelectButton_TouchDown(object sender, TouchEventArgs e)
+        {
+            if (_selectedFrame != null && NavigationService != null)
+            {
+                NavigationService.Navigate(new PhotoSessionView(_selectedFrame));
+                e.Handled = true; // Prevent mouse event from also firing
             }
         }
 

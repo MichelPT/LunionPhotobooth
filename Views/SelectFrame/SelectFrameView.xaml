@@ -74,6 +74,7 @@
     <ItemsControl.ItemTemplate>
         <DataTemplate>
             <Button Click="CategoryButton_Click"
+       PreviewTouchDown="CategoryButton_TouchDown"
                     Width="450"
                     Height="100"
                     Margin="20,0,20,0"
@@ -152,6 +153,7 @@
                                 <Border BorderBrush="White"
                             Margin="20,0,10, 0"
                             MouseDown="Frame_MouseDown"
+                            PreviewTouchDown="Frame_TouchDown"
                             Cursor="Hand">
                                     <Image Source="{Binding ThumbnailPath}"
                                MaxHeight="800"
@@ -174,6 +176,7 @@
 
                 <!-- Overlay Button -->
                 <Button Click="SelectButton_Click"
+      PreviewTouchDown="SelectButton_TouchDown"
             HorizontalAlignment="Center"
             VerticalAlignment="Bottom"
             Margin="0,0,0,40"
