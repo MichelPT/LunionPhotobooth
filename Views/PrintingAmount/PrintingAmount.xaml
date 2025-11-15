@@ -33,9 +33,9 @@
 
             <Image Source="/Assets/PrintingAmount/PrintingAmtCard.png"
                    MaxWidth="700"
-                   Stretch="Uniform" Margin="0,80,0,0" />
+                   Stretch="Uniform" Margin="0,50,0,0" />
 
-            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,400,0,0">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,380,0,0">
 
                 <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
 
@@ -60,11 +60,65 @@
                         <Image Source="/Assets/PrintingAmount/PlusButton.png"/>
                     </Button>
                 </StackPanel>
+                
+                
 
-                <Button Name="NextButton"
+                <!-- Loading Indicator (shown while fetching price) -->
+         <StackPanel x:Name="LoadingPanel" 
+    HorizontalAlignment="Center" 
+       Margin="0,-20,0,0"
+     Visibility="Visible">
+      <TextBlock Text="Loading price..."
+Foreground="Gray"
+       FontSize="18"
+       HorizontalAlignment="Center"
+   Margin="0,10,0,0">
+       <TextBlock.FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</TextBlock.FontFamily>
+  </TextBlock>
+        </StackPanel>
+
+     <!-- Price Display and Voucher Info -->
+       <StackPanel x:Name="PriceDisplayPanel" 
+   HorizontalAlignment="Center" 
+         Margin="0,-20,0,0"
+        Visibility="Collapsed">
+
+        <!-- Price Display -->
+  <StackPanel>
+      <!-- Single row price display with original (strikethrough) and final price -->
+         <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+    <!-- Original Price (strikethrough, only visible when discount applied) -->
+          <TextBlock x:Name="OriginalPriceText"
+    Text="Rp 35,000"
+  Foreground="#AAAAAA"
+       FontSize="24"
+  FontWeight="Bold"
+          VerticalAlignment="Center"
+      Margin="0,0,10,0"
+          Visibility="Collapsed">
+           <TextBlock.FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</TextBlock.FontFamily>
+       <TextBlock.TextDecorations>
+        <TextDecoration Location="Strikethrough"/>
+       </TextBlock.TextDecorations>
+    </TextBlock>
+   
+  <!-- Final Price (always visible) -->
+   <TextBlock x:Name="FinalPriceText"
+     Text="Rp 35,000"
+            Foreground="#FFAF3925"
+      FontSize="28"
+  FontWeight="Bold"
+       VerticalAlignment="Center">
+    <TextBlock.FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</TextBlock.FontFamily>
+         </TextBlock>
+           </StackPanel>
+         </StackPanel>
+         </StackPanel>
+
+     <Button Name="NextButton"
                         Style="{StaticResource NoHoverButtonStyle}"
                         HorizontalAlignment="Center"
-                        Margin="0,30,0,0"
+                        Margin="0,10,0,0"
                         Click="NextButton_Click">
                     <Image Source="/Assets/SharedAssets/NextButton.png" MaxWidth="300"/>
                 </Button>

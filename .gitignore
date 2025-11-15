@@ -2,11 +2,211 @@
 .vs/
 
 # Build outputs
+bin/
 obj/
+out/
 
 # User-specific files
 *.user
 *.suo
+*.userosscache
+*.sln.docstates
 
 # Visual Studio Code settings
 .vscode/
+
+# ===================================
+# .NET Core / .NET 8
+# ===================================
+project.lock.json
+project.fragment.lock.json
+artifacts/
+
+# ===================================
+# Build Results
+# ===================================
+[Dd]ebug/
+[Dd]ebugPublic/
+[Rr]elease/
+[Rr]eleases/
+x64/
+x86/
+[Aa][Rr][Mm]/
+[Aa][Rr][Mm]64/
+bld/
+[Bb]in/
+[Oo]bj/
+[Ll]og/
+[Ll]ogs/
+
+# ===================================
+# Deployment Artifacts
+# ===================================
+Deploy/
+publish/
+*.zip
+*.msi
+*.exe.config
+
+# ===================================
+# Sensitive Configuration
+# ===================================
+# DON'T commit actual credentials!
+# Create appsettings.Production.json locally
+appsettings.Production.json
+appsettings.Development.json
+secrets.json
+*.secrets
+
+# ===================================
+# Exported Photos (User Data)
+# ===================================
+ExportedPhotos/
+# Keep folder structure but not photos
+!ExportedPhotos/.gitkeep
+
+# ===================================
+# Downloaded Frame Templates
+# ===================================
+Assets/Frames/*.png
+Assets/Frames/*.jpg
+Assets/Frames/*.json
+# Keep folder structure
+!Assets/Frames/.gitkeep
+!Assets/Frames/README.md
+
+# ===================================
+# Logs
+# ===================================
+*.log
+logs/
+Logs/
+
+# ===================================
+# NuGet Packages
+# ===================================
+*.nupkg
+*.snupkg
+**/packages/*
+!**/packages/build/
+*.nuget.props
+*.nuget.targets
+
+# ===================================
+# Visual Studio Cache/Options
+# ===================================
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+*.userprefs
+
+# ===================================
+# ReSharper
+# ===================================
+_ReSharper*/
+*.[Rr]e[Ss]harper
+*.DotSettings.user
+
+# ===================================
+# Rider
+# ===================================
+.idea/
+*.sln.iml
+
+# ===================================
+# Windows
+# ===================================
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# ===================================
+# Backup Files
+# ===================================
+*.bak
+*.backup
+*.tmp
+*.temp
+*~
+
+# ===================================
+# Test Results
+# ===================================
+[Tt]est[Rr]esult*/
+[Bb]uild[Ll]og.*
+*.trx
+*.coverage
+*.coveragexml
+
+# ===================================
+# Installer Files
+# ===================================
+*.cab
+*.msi
+*.msix
+*.msm
+*.msp
+*.appx
+*.appxbundle
+
+# ===================================
+# Database Files
+# ===================================
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# ===================================
+# Node.js (if using for any tooling)
+# ===================================
+node_modules/
+npm-debug.log
+yarn-error.log
+
+# ===================================
+# MacOS
+# ===================================
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# ===================================
+# Linux
+# ===================================
+*~
+
+# ===================================
+# JetBrains IDEs
+# ===================================
+.idea/
+*.swp
+*.swo
+
+# ===================================
+# Temporary Files
+# ===================================
+*.tmp
+*.temp
+*.cache
+
+# ===================================
+# IMPORTANT: Include Template Files
+# ===================================
+# Keep template/example configuration
+!appsettings.json.example
+!appsettings.template.json
+
+# Keep documentation
+!README.md
+!CHANGELOG.md
+!KIOSK_MODE.md
+!DEPLOYMENT.md
+
+# Keep deployment scripts
+!publish-photobooth.bat
+!Setup-KioskMode.ps1

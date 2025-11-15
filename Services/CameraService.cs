@@ -19,48 +19,90 @@ namespace PhotoboothApp.Services
         public bool IsReady { get; private set; }
         public event Action<BitmapSource>? FrameReady;
         public event Action? CameraInitialized;
+        
+        // ✅ Progress tracking properties
+        public event Action<string>? InitializationProgress;
+        public string InitializationStatus { get; private set; } = "Not started";
 
         private CameraService() { }
 
         public async Task InitializeAsync(int cameraIndex = 0)
         {
-            if (_capture != null || _isInitializing) return;
+            if (_capture != null || _isInitializing) 
+            {
+                Console.WriteLine("Camera already initialized or initializing");
+                return;
+            }
 
             _isInitializing = true;
+            UpdateProgress("Starting camera initialization...");
 
             await Task.Run(() =>
             {
-                _capture = new VideoCapture(cameraIndex);
-
-                if (!_capture.IsOpened())
+                try
                 {
-                    Console.WriteLine($"Error: Camera at index {cameraIndex} could not be opened.");
-                    _isInitializing = false;
-                    return;
+                    UpdateProgress($"Opening camera at index {cameraIndex}...");
+                    _capture = new VideoCapture(cameraIndex);
+
+                    if (!_capture.IsOpened())
+                    {
+                        UpdateProgress($"❌ Error: Camera at index {cameraIndex} could not be opened");
+                        Console.WriteLine($"Error: Camera at index {cameraIndex} could not be opened.");
+                        _isInitializing = false;
+                        return;
+                    }
+
+                    UpdateProgress("Setting camera resolution...");
+                    // Set resolution
+                    _capture.Set(VideoCaptureProperties.FrameWidth, 1920);
+                    _capture.Set(VideoCaptureProperties.FrameHeight, 1080);
+
+                    UpdateProgress("Warming up camera...");
+                    // ✅ OPTIMIZED: Reduced warmup frames from 5 to 3 and removed sleep
+                    // Most cameras are ready after 2-3 frames
+                    for (int i = 0; i < 3; i++)
+                    {
+                        using var warmupFrame = new Mat();
+                        _capture.Read(warmupFrame);
+                        // No sleep needed - camera driver handles buffering
+                    }
+
+                    UpdateProgress("Camera hardware initialized");
                 }
-
-                // Set resolution
-                _capture.Set(VideoCaptureProperties.FrameWidth, 1920);
-                _capture.Set(VideoCaptureProperties.FrameHeight, 1080);
-
-                // Warm up camera by reading a few frames
-                for (int i = 0; i < 5; i++)
+                catch (Exception ex)
                 {
-                    using var warmupFrame = new Mat();
-                    _capture.Read(warmupFrame);
+                    UpdateProgress($"❌ Exception during camera init: {ex.Message}");
+                    Console.WriteLine($"Exception during camera initialization: {ex.Message}");
+                    _isInitializing = false;
+                    throw;
                 }
             });
 
             // Start timer on UI thread
-            System.Windows.Application.Current.Dispatcher.Invoke(() =>
+            await System.Windows.Application.Current.Dispatcher.InvokeAsync(() =>
             {
-                _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
-                _timer.Tick += (s, e) => CaptureAndRaiseFrame();
-                _timer.Start();
+                try
+                {
+                    UpdateProgress("Starting frame capture...");
+                    _timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) }; // ~30 FPS
+                    _timer.Tick += (s, e) => CaptureAndRaiseFrame();
+                    _timer.Start();
 
-                IsReady = true;
-                _isInitializing = false;
-                CameraInitialized?.Invoke();
+                    IsReady = true;
+                    _isInitializing = false;
+                    
+                    UpdateProgress("✅ Camera ready");
+                    Console.WriteLine("✅ Camera initialization complete and ready");
+                
+                    CameraInitialized?.Invoke();
+                }
+                catch (Exception ex)
+                {
+                    UpdateProgress($"❌ Error starting timer: {ex.Message}");
+                    Console.WriteLine($"Error starting camera timer: {ex.Message}");
+                    _isInitializing = false;
+                    throw;
+                }
             });
         }
 
@@ -78,6 +120,13 @@ namespace PhotoboothApp.Services
             }
         }
 
+        private void UpdateProgress(string status)
+        {
+            InitializationStatus = status;
+            Console.WriteLine($"[CameraService] {status}");
+            InitializationProgress?.Invoke(status);
+        }
+
         public void Stop()
         {
             _timer?.Stop();
@@ -85,6 +134,7 @@ namespace PhotoboothApp.Services
             _capture?.Dispose();
             _capture = null;
             IsReady = false;
+            UpdateProgress("Camera stopped");
         }
     }
 }

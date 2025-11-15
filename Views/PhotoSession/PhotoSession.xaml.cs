@@ -67,6 +67,14 @@ namespace PhotoboothApp.Views.PhotoSession
             set { _maskedContent = value; OnPropertyChanged(nameof(MaskedContent)); }
         }
 
+        // NEW: Store the original uncropped photo from camera
+        private BitmapSource? _originalCameraPhoto;
+        public BitmapSource? OriginalCameraPhoto
+        {
+            get => _originalCameraPhoto;
+            set { _originalCameraPhoto = value; OnPropertyChanged(nameof(OriginalCameraPhoto)); }
+        }
+
         private bool _isFilled = false;
         public bool IsFilled
         {
@@ -117,17 +125,45 @@ namespace PhotoboothApp.Views.PhotoSession
         {
             FramePreviewImage.InvalidateMeasure();
             LoadLayoutFromJson();
-            CameraService.Instance.FrameReady += OnFrameReady;
+  
+  // ✅ Wait for camera if not ready yet (shouldn't happen often with parallel init)
+   if (!CameraService.Instance.IsReady)
+ {
+  Console.WriteLine("⏳ Camera not ready yet, waiting...");
+      MessageText.Text = "Initializing camera, please wait...";
+       MessageText.Visibility = Visibility.Visible;
+  StartButton.IsEnabled = false;
+       
+    // Subscribe to camera ready event with Action (not EventHandler)
+    Action? cameraReadyHandler = null;
+  cameraReadyHandler = () =>
+  {
+         Dispatcher.Invoke(() =>
+       {
+  Console.WriteLine("✅ Camera ready, enabling start button");
+    MessageText.Text = "Click the \"Start\" button to take a photo.";
+ StartButton.IsEnabled = true;
+});
+   
+      // Unsubscribe after handling
+       if (cameraReadyHandler != null)
+     {
+     CameraService.Instance.CameraInitialized -= cameraReadyHandler;
+ }
+      };
+      CameraService.Instance.CameraInitialized += cameraReadyHandler;
+ }
+
+  CameraService.Instance.FrameReady += OnFrameReady;
             _isCameraFeedActive = true;
             SessionManager.TimerTick += OnSessionTimerTick;
-            OnSessionTimerTick(SessionManager.GetRemainingTime());
+   OnSessionTimerTick(SessionManager.GetRemainingTime());
 
-            StartButton.Visibility = Visibility.Visible;
-            ActionButtonsPanel.Visibility = Visibility.Collapsed;
-            MessageText.Text = "Click the \"Start\" button to take a photo.";
-            MessageText.Visibility = Visibility.Visible;
+   StartButton.Visibility = Visibility.Visible;
+ ActionButtonsPanel.Visibility = Visibility.Collapsed;
+ MessageText.Text = "Click the \"Start\" button to take a photo.";
+     MessageText.Visibility = Visibility.Visible;
         }
-
         private void OnFrameReady(BitmapSource frame)
         {
             _latestCameraFrame = frame;
@@ -304,22 +340,32 @@ namespace PhotoboothApp.Views.PhotoSession
 
             if (slotToFill == null) return;
 
-            var processedImage = ProcessImageForSlot(_latestCameraFrame, slotToFill);
+// Store the original uncropped camera frame
+   var originalFrame = _latestCameraFrame.Clone();
+   originalFrame.Freeze();
+
+  var processedImage = ProcessImageForSlot(_latestCameraFrame, slotToFill);
             processedImage.Freeze();
 
-            var maskedImage = ApplyShapeMask(processedImage, slotToFill);
-            maskedImage.Freeze();
+  var maskedImage = ApplyShapeMask(processedImage, slotToFill);
+       maskedImage.Freeze();
 
-            slotToFill.Content = processedImage;
-            slotToFill.MaskedContent = maskedImage;
+   // Store all three versions
+      slotToFill.OriginalCameraPhoto = originalFrame; // NEW: Uncropped original
+ slotToFill.Content = processedImage; // Cropped for display
+     slotToFill.MaskedContent = maskedImage; // Cropped + masked for composite
 
             // Only increment photosTaken if this is a NEW photo (not a retake)
-            if (!isRetake && !slotToFill.IsFilled)
-            {
-                _photosTaken++;
-            }
+  if (!isRetake && !slotToFill.IsFilled)
+   {
+       _photosTaken++;
+       }
 
-            slotToFill.IsFilled = true;
+         slotToFill.IsFilled = true;
+   
+   Console.WriteLine($"📸 Photo captured for slot {slotToFill.SlotIndex + 1}:");
+   Console.WriteLine($"   Original size: {originalFrame.PixelWidth}x{originalFrame.PixelHeight}");
+      Console.WriteLine($"   Cropped size: {processedImage.PixelWidth}x{processedImage.PixelHeight}");
         }
 
         private BitmapSource ProcessImageForSlot(BitmapSource source, PhotoSlot slot)
@@ -728,7 +774,7 @@ int templateWidth = _selectedFrame.TemplatePath.PixelWidth;
 
        return await Task.Run(() =>
    {
-       try
+    try
   {
      string finalPhotoPath = Path.Combine(sessionFolder, "final_with_frame.jpg");
        SaveBitmapSourceAsJpg(finalImage, finalPhotoPath, 95); // High quality JPG
@@ -736,8 +782,8 @@ int templateWidth = _selectedFrame.TemplatePath.PixelWidth;
    SaveIndividualPhotos(sessionFolder, templateWidth, templateHeight);
  CreateVideoFromPhotos(sessionFolder, templateWidth, templateHeight);
 
-  // Save session metadata for EditView (needed for filter application)
-      SaveSessionMetadata(sessionFolder, templateWidth, templateHeight);
+  // Metadata removed - not needed for user output
+      Console.WriteLine($"✅ All files saved successfully to: {sessionFolder}");
 
  return finalPhotoPath;
    }
@@ -790,14 +836,17 @@ int templateWidth = _selectedFrame.TemplatePath.PixelWidth;
 
         private void SaveIndividualPhotos(string folderPath, int templateWidth, int templateHeight)
         {
-        for (int i = 0; i < PhotoSlots.Count && i < _totalPhotos; i++)
-        {
-     var slot = PhotoSlots[i];
-    if (slot.IsFilled && slot.MaskedContent != null)
+   for (int i = 0; i < PhotoSlots.Count && i < _totalPhotos; i++)
      {
-    string photoPath = Path.Combine(folderPath, $"photo_{i + 1}.jpg");
-     SaveBitmapSourceAsJpg(slot.MaskedContent, photoPath, 95); // 95% quality
-         }
+          var slot = PhotoSlots[i];
+       if (slot.IsFilled && slot.OriginalCameraPhoto != null)
+       {
+          // Save the ORIGINAL UNCROPPED photo from camera
+ string photoPath = Path.Combine(folderPath, $"photo_{i + 1}.jpg");
+     SaveBitmapSourceAsJpg(slot.OriginalCameraPhoto, photoPath, 95);
+      
+     Console.WriteLine($"💾 Saved photo {i + 1}: {slot.OriginalCameraPhoto.PixelWidth}x{slot.OriginalCameraPhoto.PixelHeight}");
+     }
           }
     }
 
@@ -807,22 +856,24 @@ int templateWidth = _selectedFrame.TemplatePath.PixelWidth;
   {
     string videoPath = Path.Combine(folderPath, "animation.mp4");
 
-     // Get the first photo to determine dimensions
-    var firstSlot = PhotoSlots.FirstOrDefault(s => s.IsFilled && s.MaskedContent != null);
- if (firstSlot == null || firstSlot.MaskedContent == null)
+     // Get the first photo to determine dimensions from ORIGINAL camera photo
+    var firstSlot = PhotoSlots.FirstOrDefault(s => s.IsFilled && s.OriginalCameraPhoto != null);
+ if (firstSlot == null || firstSlot.OriginalCameraPhoto == null)
    {
   Console.WriteLine("⚠ No filled slots found for video creation");
       return;
  }
 
-  int videoWidth = firstSlot.MaskedContent.PixelWidth;
-  int videoHeight = firstSlot.MaskedContent.PixelHeight;
+  // Use original camera dimensions for video
+  int videoWidth = firstSlot.OriginalCameraPhoto.PixelWidth;
+  int videoHeight = firstSlot.OriginalCameraPhoto.PixelHeight;
 
  int fps = 30;
     int framesPerPhoto = 15; // 15 frames at 30fps = 0.5 seconds per photo
 
        Console.WriteLine($"📹 Creating MP4 video with FFmpeg backend...");
    Console.WriteLine($"   Video size: {videoWidth}x{videoHeight} | FPS: {fps}");
+     Console.WriteLine($"   Using ORIGINAL uncropped camera photos");
    
         // Use AVC1 codec for H.264 encoding
      using (var videoWriter = new VideoWriter(
@@ -832,10 +883,10 @@ fps,
    new OpenCvSharp.Size(videoWidth, videoHeight)))
  {
    if (!videoWriter.IsOpened())
-    {
+  {
       Console.WriteLine("❌ Failed to open video writer with avc1 codec");
   // Try fallback to mp4v
-     Console.WriteLine("🔄 Trying fallback codec mp4v...");
+   Console.WriteLine("🔄 Trying fallback codec mp4v...");
    var fallbackWriter = new VideoWriter(
      videoPath,
     VideoWriter.FourCC('m', 'p', '4', 'v'),
@@ -863,6 +914,7 @@ new OpenCvSharp.Size(videoWidth, videoHeight));
         {
     Console.WriteLine($"❌ Error creating video: {ex.Message}");
 
+
 // Don't crash the application - video creation is optional
  }
  }
@@ -876,33 +928,35 @@ new OpenCvSharp.Size(videoWidth, videoHeight));
    for (int i = 0; i < PhotoSlots.Count && i < _totalPhotos; i++)
    {
 var slot = PhotoSlots[i];
-  if (slot.IsFilled && slot.MaskedContent != null)
+  // Use ORIGINAL uncropped camera photo for video
+  if (slot.IsFilled && slot.OriginalCameraPhoto != null)
   {
   try
 {
-    Mat frame = BitmapSourceConverter.ToMat(slot.MaskedContent);
+    // Convert original camera photo to Mat
+    Mat frame = BitmapSourceConverter.ToMat(slot.OriginalCameraPhoto);
    
-     // Convert RGBA to BGR (remove alpha channel)
+  // Convert RGBA to BGR (remove alpha channel if present)
   Mat bgrFrame;
  if (frame.Channels() == 4)
   {
  bgrFrame = new Mat();
-    Cv2.CvtColor(frame, bgrFrame, ColorConversionCodes.BGRA2BGR);
+  Cv2.CvtColor(frame, bgrFrame, ColorConversionCodes.BGRA2BGR);
       frame.Dispose();
  }
     else
    {
    bgrFrame = frame;
-       }
+}
 
-
-// Resize to exact dimensions if needed
+// Resize to exact dimensions if needed (should match already)
  if (bgrFrame.Width != videoWidth || bgrFrame.Height != videoHeight)
  {
  Mat resizedFrame = new Mat();
    Cv2.Resize(bgrFrame, resizedFrame, new OpenCvSharp.Size(videoWidth, videoHeight));
       bgrFrame.Dispose();
     bgrFrame = resizedFrame;
+    Console.WriteLine($"⚠️ Resized frame {i + 1} from {bgrFrame.Width}x{bgrFrame.Height} to {videoWidth}x{videoHeight}");
 }
 
    // Write this frame multiple times for duration
@@ -913,8 +967,8 @@ var slot = PhotoSlots[i];
     }
 
   bgrFrame.Dispose();
- Console.WriteLine($"  ✅ Encoded slot {i + 1}/{_totalPhotos} ({framesPerPhoto} frames)");
-    }
+ Console.WriteLine($"  ✅ Encoded slot {i + 1}/{_totalPhotos} ({framesPerPhoto} frames) - Original camera size");
+  }
   catch (Exception ex)
    {
   Console.WriteLine($"⚠️ Error processing frame for slot {i + 1}: {ex.Message}");
@@ -928,11 +982,12 @@ var slot = PhotoSlots[i];
  Console.WriteLine($"✅ Video created successfully: {videoPath}");
   Console.WriteLine($"   Codec: H.264/AVC1 | Size: {videoWidth}x{videoHeight} | FPS: {fps}");
      Console.WriteLine($"   Total frames: {totalFrames} | Duration: ~{totalFrames / (double)fps:F1} seconds");
+     Console.WriteLine($"   ✅ No stretching - using original camera aspect ratio!");
    
      if (File.Exists(videoPath))
   {
   Console.WriteLine($"   File size: {new FileInfo(videoPath).Length / 1024} KB");
-      Console.WriteLine($"   ✅ Compatible: All devices (Windows, Mac, iOS, Android, Web)");
+      Console.WriteLine($" ✅ Compatible: All devices (Windows, Mac, iOS, Android, Web)");
   }
 }
      catch (Exception ex)
@@ -966,38 +1021,6 @@ private void SaveBitmapSourceAsPng(BitmapSource bitmapSource, string filePath)
     {
   encoder.Save(fileStream);
    }
-   }
-
-     private void SaveSessionMetadata(string folderPath, int templateWidth, int templateHeight)
-{
- try
-   {
-        var metadata = new
-   {
-FramePath = _selectedFrame.TemplatePath?.UriSource?.LocalPath ?? "",
-  TemplateWidth = templateWidth,
-    TemplateHeight = templateHeight,
- Slots = PhotoSlots.Where(s => s.IsFilled).Select(s => new
-   {
-      X = s.OriginalX,
- Y = s.OriginalY,
-     Width = s.OriginalWidth,
-      Height = s.OriginalHeight,
-     Rotation = s.Rotation,
-   Index = s.SlotIndex
- }).ToList()
-    };
-
-   string metadataPath = Path.Combine(folderPath, "session_metadata.json");
-  string json = JsonSerializer.Serialize(metadata, new JsonSerializerOptions { WriteIndented = true });
-     File.WriteAllText(metadataPath, json);
-      
-    Console.WriteLine($"✅ Saved session metadata for EditView: {metadataPath}");
- }
-        catch (Exception ex)
-  {
-        System.Diagnostics.Debug.WriteLine($"Error saving metadata: {ex.Message}");
-            }
    }
     }
 }

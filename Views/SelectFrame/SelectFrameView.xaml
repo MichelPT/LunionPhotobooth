@@ -110,7 +110,7 @@
                                    TextWrapping="Wrap"
                                    TextAlignment="Center"
                                    Width="440"
-                                   Margin="0,0,120,0"
+                                   Margin="0,0,140,0"
                                    Padding="10,0">
                             <TextBlock.Foreground>
                                 <SolidColorBrush>

@@ -1,10 +1,11 @@
-﻿// Services/FrameService.cs
+﻿// Services/FrameService.cs - FIXED VERSION with proper JSON serialization
 using PhotoboothApp.Views.SelectFrame;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Threading.Tasks;
@@ -20,6 +21,11 @@ namespace PhotoboothApp.Services
         private readonly HttpClient _httpClient;
         private readonly string _baseUrl;
         private readonly string _framesPath;
+        private static readonly JsonSerializerOptions _jsonOptions = new JsonSerializerOptions
+        {
+            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+            WriteIndented = true
+        };
 
         public static FrameService Instance
         {
@@ -55,7 +61,7 @@ namespace PhotoboothApp.Services
         public event EventHandler<DownloadProgressEventArgs>? DownloadProgress;
 
         /// <summary>
-        /// Download all frames from backend
+        /// Download frames using efficient sync mechanism
         /// </summary>
         public async Task<DownloadResult> DownloadFramesAsync()
         {
@@ -63,92 +69,194 @@ namespace PhotoboothApp.Services
 
             try
             {
-                // Step 1: Fetch frames list from backend
-                OnProgressChanged("Mengambil daftar frames...", 0, 0);
+                // Step 1: Get list of local files
+                OnProgressChanged("Memeriksa file lokal...", 0, 0);
+                var localFiles = GetLocalFilesList();
 
-                var response = await _httpClient.GetAsync(_baseUrl);
+                Console.WriteLine($"[FrameService] Found {localFiles.Count} local files");
+                foreach (var file in localFiles)
+                {
+                    Console.WriteLine($"  - {file.Name} ({file.Size} bytes)");
+                }
 
-                if (!response.IsSuccessStatusCode)
+                // Step 2: Call sync endpoint
+                OnProgressChanged("Memeriksa pembaruan dari server...", 10, 100);
+
+                var syncRequest = new SyncRequest
+                {
+                    LocalFiles = localFiles
+                };
+
+                // FIXED: Use camelCase JSON serialization
+                var jsonContent = JsonSerializer.Serialize(syncRequest, _jsonOptions);
+                Console.WriteLine($"[FrameService] Sending sync request JSON:");
+                Console.WriteLine(jsonContent);
+
+                var httpContent = new StringContent(jsonContent, Encoding.UTF8, "application/json");
+
+                var syncResponse = await _httpClient.PostAsync($"{_baseUrl}/sync", httpContent);
+
+                if (!syncResponse.IsSuccessStatusCode)
+                {
+                    var errorContent = await syncResponse.Content.ReadAsStringAsync();
+                    Console.WriteLine($"[FrameService] Sync failed with status: {syncResponse.StatusCode}");
+                    Console.WriteLine($"[FrameService] Error response: {errorContent}");
+
+                    result.Success = false;
+                    result.ErrorMessage = $"Gagal memeriksa sinkronisasi: {syncResponse.StatusCode}\nDetail: {errorContent}";
+                    return result;
+                }
+
+                var syncContent = await syncResponse.Content.ReadAsStringAsync();
+                Console.WriteLine($"[FrameService] Sync response received:");
+                Console.WriteLine(syncContent);
+
+                var syncResult = JsonSerializer.Deserialize<SyncApiResponse>(syncContent, _jsonOptions);
+
+                if (syncResult?.Data == null)
                 {
                     result.Success = false;
-                    result.ErrorMessage = $"Gagal mengambil daftar frames: {response.StatusCode}";
+                    result.ErrorMessage = "Gagal membaca response sync";
                     return result;
                 }
 
-                var content = await response.Content.ReadAsStringAsync();
-                var apiResponse = JsonSerializer.Deserialize<ApiResponse>(content);
+                Console.WriteLine($"[FrameService] Sync result:");
+                Console.WriteLine($"  - Files to download: {syncResult.Data.FilesToDownload.Count}");
+                Console.WriteLine($"  - Files to delete: {syncResult.Data.FilesToDelete.Count}");
+                Console.WriteLine($"  - Is up to date: {syncResult.Data.IsUpToDate}");
 
-                if (apiResponse?.Data == null || apiResponse.Data.Count == 0)
+                // Step 3: Check if up-to-date
+                if (syncResult.Data.IsUpToDate)
                 {
+                    OnProgressChanged("Semua frame sudah up-to-date!", 100, 100);
                     result.Success = true;
-                    result.Message = "Tidak ada frames yang tersedia";
+                    result.Message = "Semua frame sudah up-to-date!";
                     return result;
                 }
 
-                var frames = apiResponse.Data;
-                int totalFiles = frames.Count * 2; // Each frame has image + metadata
-                int currentFile = 0;
-
-                // Step 2: Download each frame's image and metadata
-                foreach (var frame in frames)
+                // Step 4: Delete files that no longer exist on server
+                foreach (var fileName in syncResult.Data.FilesToDelete)
                 {
                     try
                     {
-                        // Download image
-                        currentFile++;
-                        OnProgressChanged($"Mengunduh gambar: {frame.Name}", currentFile, totalFiles);
-
-                        var imageFileName = Path.GetFileName(frame.ImageUrl);
-                        var imagePath = Path.Combine(_framesPath, imageFileName);
-
-                        var imageUrl = $"{_baseUrl}/download/image?fileName={Uri.EscapeDataString(imageFileName)}";
-                        await DownloadFileAsync(imageUrl, imagePath);
-
-                        result.DownloadedFiles.Add(imagePath);
-
-                        // Download metadata
-                        currentFile++;
-                        OnProgressChanged($"Mengunduh metadata: {frame.Name}", currentFile, totalFiles);
-
-                        var metadataFileName = Path.GetFileName(frame.MetadataUrl);
-                        var metadataPath = Path.Combine(_framesPath, metadataFileName);
-
-                        var metadataUrl = $"{_baseUrl}/download/metadata?fileName={Uri.EscapeDataString(metadataFileName)}";
-                        var metadataResponse = await _httpClient.GetAsync(metadataUrl);
-
-                        if (metadataResponse.IsSuccessStatusCode)
+                        var filePath = Path.Combine(_framesPath, fileName);
+                        if (File.Exists(filePath))
                         {
-                            var metadataContent = await metadataResponse.Content.ReadAsStringAsync();
-                            var metadataJson = JsonSerializer.Deserialize<MetadataResponse>(metadataContent);
-
-                            if (metadataJson?.Data != null)
-                            {
-                                await File.WriteAllTextAsync(metadataPath, metadataJson.Data);
-                                result.DownloadedFiles.Add(metadataPath);
-                            }
+                            File.Delete(filePath);
+                            Console.WriteLine($"[FrameService] Deleted: {fileName}");
                         }
                     }
                     catch (Exception ex)
                     {
-                        result.FailedFiles.Add($"{frame.Name}: {ex.Message}");
+                        Console.WriteLine($"[FrameService] Failed to delete {fileName}: {ex.Message}");
                     }
                 }
 
-                // Step 3: Clean up old files that are no longer in the backend
-                OnProgressChanged("Membersihkan file lama...", totalFiles, totalFiles);
-                CleanupOldFiles(frames);
+                // Step 5: Download new/updated files
+                var filesToDownload = syncResult.Data.FilesToDownload;
+                int totalFiles = filesToDownload.Count;
+                int currentFile = 0;
 
+                foreach (var fileToSync in filesToDownload)
+                {
+                    try
+                    {
+                        currentFile++;
+                        var fileName = fileToSync.Name;
+                        var filePath = Path.Combine(_framesPath, fileName);
+
+                        OnProgressChanged($"Mengunduh: {fileName}",
+                            10 + (currentFile * 80 / totalFiles), 100);
+
+                        Console.WriteLine($"[FrameService] Downloading {currentFile}/{totalFiles}: {fileName}");
+
+                        // Determine if it's metadata or image based on extension
+                        if (fileName.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
+                        {
+                            // Download metadata
+                            var metadataUrl = $"{_baseUrl}/download/metadata?fileName={Uri.EscapeDataString(fileName)}";
+                            var metadataResponse = await _httpClient.GetAsync(metadataUrl);
+
+                            if (metadataResponse.IsSuccessStatusCode)
+                            {
+                                var metadataContent = await metadataResponse.Content.ReadAsStringAsync();
+                                var metadataJson = JsonSerializer.Deserialize<MetadataResponse>(metadataContent, _jsonOptions);
+
+                                if (metadataJson?.Data != null)
+                                {
+                                    await File.WriteAllTextAsync(filePath, metadataJson.Data);
+                                    result.DownloadedFiles.Add(filePath);
+                                    Console.WriteLine($"[FrameService] Downloaded metadata: {fileName}");
+                                }
+                            }
+                        }
+                        else
+                        {
+                            // Download image
+                            var imageUrl = $"{_baseUrl}/download/image?fileName={Uri.EscapeDataString(fileName)}";
+                            await DownloadFileAsync(imageUrl, filePath);
+                            result.DownloadedFiles.Add(filePath);
+                            Console.WriteLine($"[FrameService] Downloaded image: {fileName}");
+                        }
+                    }
+                    catch (Exception ex)
+                    {
+                        result.FailedFiles.Add($"{fileToSync.Name}: {ex.Message}");
+                        Console.WriteLine($"[FrameService] Failed to download {fileToSync.Name}: {ex.Message}");
+                    }
+                }
+
+                OnProgressChanged("Selesai!", 100, 100);
                 result.Success = true;
-                result.Message = $"Berhasil mengunduh {result.DownloadedFiles.Count} file";
+                result.Message = totalFiles > 0
+                    ? $"Berhasil mengunduh {result.DownloadedFiles.Count} file baru"
+                    : "Semua frame sudah up-to-date!";
 
                 return result;
             }
             catch (Exception ex)
             {
                 result.Success = false;
-                result.ErrorMessage = $"Error: {ex.Message}";
+                result.ErrorMessage = $"Error: {ex.Message}\nStack: {ex.StackTrace}";
+                Console.WriteLine($"[FrameService] Error: {ex.Message}");
+                Console.WriteLine($"[FrameService] Stack trace: {ex.StackTrace}");
                 return result;
             }
+        }
+
+        /// <summary>
+        /// Get list of local files with their metadata for sync
+        /// </summary>
+        private List<LocalFileInfo> GetLocalFilesList()
+        {
+            var localFiles = new List<LocalFileInfo>();
+
+            if (!Directory.Exists(_framesPath))
+                return localFiles;
+
+            var files = Directory.GetFiles(_framesPath);
+
+            foreach (var filePath in files)
+            {
+                try
+                {
+                    var fileInfo = new FileInfo(filePath);
+                    var fileName = Path.GetFileName(filePath);
+
+                    localFiles.Add(new LocalFileInfo
+                    {
+                        Name = fileName,
+                        Size = fileInfo.Length,
+                        LastModified = fileInfo.LastWriteTimeUtc
+                    });
+                }
+                catch
+                {
+                    // Skip files that can't be accessed
+                }
+            }
+
+            return localFiles;
         }
 
         /// <summary>
@@ -161,38 +269,6 @@ namespace PhotoboothApp.Services
 
             var fileBytes = await response.Content.ReadAsByteArrayAsync();
             await File.WriteAllBytesAsync(filePath, fileBytes);
-        }
-
-        /// <summary>
-        /// Clean up files that no longer exist in backend
-        /// </summary>
-        private void CleanupOldFiles(List<Frame> currentFrames)
-        {
-            var currentFiles = new HashSet<string>();
-
-            foreach (var frame in currentFrames)
-            {
-                currentFiles.Add(Path.GetFileName(frame.ImageUrl).ToLower());
-                currentFiles.Add(Path.GetFileName(frame.MetadataUrl).ToLower());
-            }
-
-            var localFiles = Directory.GetFiles(_framesPath);
-
-            foreach (var file in localFiles)
-            {
-                var fileName = Path.GetFileName(file).ToLower();
-                if (!currentFiles.Contains(fileName))
-                {
-                    try
-                    {
-                        File.Delete(file);
-                    }
-                    catch
-                    {
-                        // Ignore deletion errors
-                    }
-                }
-            }
         }
 
         /// <summary>
@@ -219,7 +295,7 @@ namespace PhotoboothApp.Services
                     try
                     {
                         var metadata = JsonSerializer.Deserialize<FrameMetadata>(
-                            File.ReadAllText(metadataPath));
+                            File.ReadAllText(metadataPath), _jsonOptions);
 
                         if (metadata != null)
                         {
@@ -249,18 +325,21 @@ namespace PhotoboothApp.Services
         {
             try
             {
-                var response = await _httpClient.GetAsync(_baseUrl);
+                var localFiles = GetLocalFilesList();
+
+                var syncRequest = new SyncRequest { LocalFiles = localFiles };
+                var jsonContent = JsonSerializer.Serialize(syncRequest, _jsonOptions);
+                var httpContent = new StringContent(jsonContent, Encoding.UTF8, "application/json");
+
+                var response = await _httpClient.PostAsync($"{_baseUrl}/sync", httpContent);
+
                 if (!response.IsSuccessStatusCode)
                     return false;
 
                 var content = await response.Content.ReadAsStringAsync();
-                var apiResponse = JsonSerializer.Deserialize<ApiResponse>(content);
+                var syncResult = JsonSerializer.Deserialize<SyncApiResponse>(content, _jsonOptions);
 
-                if (apiResponse?.Data == null)
-                    return false;
-
-                var localFrames = GetLocalFrames();
-                return apiResponse.Data.Count != localFrames.Count;
+                return syncResult?.Data?.IsUpToDate == false;
             }
             catch
             {
@@ -275,11 +354,13 @@ namespace PhotoboothApp.Services
                 Message = message,
                 Current = current,
                 Total = total,
-                Percentage = total > 0 ? (int)((current * 100.0) / total) : 0
+                Percentage = total > 0 ? (int)((current * 100.0) / total) : current
             });
         }
     }
-    // Models
+
+    // ========== MODELS ==========
+
     public class DownloadResult
     {
         public bool Success { get; set; }
@@ -297,6 +378,65 @@ namespace PhotoboothApp.Services
         public int Percentage { get; set; }
     }
 
+    // Sync request/response models
+    public class SyncRequest
+    {
+        [JsonPropertyName("localFiles")]
+        public List<LocalFileInfo> LocalFiles { get; set; } = new();
+    }
+
+    public class LocalFileInfo
+    {
+        [JsonPropertyName("name")]
+        public string Name { get; set; } = "";
+
+        [JsonPropertyName("lastModified")]
+        public DateTime? LastModified { get; set; }
+
+        [JsonPropertyName("size")]
+        public long? Size { get; set; }
+    }
+
+    public class SyncApiResponse
+    {
+        [JsonPropertyName("success")]
+        public bool Success { get; set; }
+
+        [JsonPropertyName("data")]
+        public SyncData? Data { get; set; }
+    }
+
+    public class SyncData
+    {
+        [JsonPropertyName("filesToDownload")]
+        public List<FileToSync> FilesToDownload { get; set; } = new();
+
+        [JsonPropertyName("filesToDelete")]
+        public List<string> FilesToDelete { get; set; } = new();
+
+        [JsonPropertyName("totalFilesOnServer")]
+        public int TotalFilesOnServer { get; set; }
+
+        [JsonPropertyName("isUpToDate")]
+        public bool IsUpToDate { get; set; }
+    }
+
+    public class FileToSync
+    {
+        [JsonPropertyName("name")]
+        public string Name { get; set; } = "";
+
+        [JsonPropertyName("reason")]
+        public string Reason { get; set; } = "";
+
+        [JsonPropertyName("updatedAt")]
+        public DateTime? UpdatedAt { get; set; }
+
+        [JsonPropertyName("size")]
+        public long? Size { get; set; }
+    }
+
+    // Old models (keep for compatibility)
     public class ApiResponse
     {
         [JsonPropertyName("success")]
