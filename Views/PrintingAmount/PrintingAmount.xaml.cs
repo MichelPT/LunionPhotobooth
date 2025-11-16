@@ -105,17 +105,21 @@ namespace PhotoboothApp.Views.PrintingAmount
 
         private void NextButton_Click(object sender, RoutedEventArgs e)
     {
-            // Calculate final price based on current quantity
-        decimal finalPrice = CalculateFinalPrice();
-            
-            // Navigate to PaymentView with quantity and final price
+         // Calculate final price based on current quantity
+     decimal finalPrice = CalculateFinalPrice();
+   
+// ✅ Store print quantity in SessionManager
+       SessionManager.PrintQuantity = _printAmount;
+   Console.WriteLine($"📄 Stored print quantity in session: {_printAmount}");
+       
+     // Navigate to PaymentView with quantity and final price
        if (_voucherCode != null)
       {
-     this.NavigationService?.Navigate(new PaymentView(_printAmount, _voucherCode));
-            }
+ this.NavigationService?.Navigate(new PaymentView(_printAmount, _voucherCode));
+    }
       else
     {
-     this.NavigationService?.Navigate(new PaymentView(_printAmount));
+  this.NavigationService?.Navigate(new PaymentView(_printAmount));
      }
             
     Console.WriteLine($"Navigating to payment: Quantity={_printAmount}, FinalPrice={finalPrice}");

@@ -8,6 +8,7 @@ namespace PhotoboothApp
     {
         private static DispatcherTimer? _sessionTimer;
         private static TimeSpan _remainingTime;
+        private static int _printQuantity = 1; // ✅ NEW: Store print quantity for current session
 
         public static event Action<TimeSpan>? TimerTick;
         public static event Action? TimerExpired; // ✅ NEW: Event when timer reaches 00:00
@@ -21,6 +22,17 @@ namespace PhotoboothApp
         public static TimeSpan GetRemainingTime()
         {
             return _remainingTime;
+        }
+
+        // ✅ NEW: Property to get/set print quantity
+        public static int PrintQuantity
+        {
+            get => _printQuantity;
+            set
+            {
+                _printQuantity = value;
+                Console.WriteLine($"📄 Print quantity set to: {_printQuantity}");
+            }
         }
 
         public static void StartSessionTimer()
@@ -55,6 +67,7 @@ namespace PhotoboothApp
         {
             StopSessionTimer();
             _remainingTime = TimeSpan.Zero;
+            _printQuantity = 1; // ✅ Reset print quantity to default
             Console.WriteLine("🔄 Session timer reset");
         }
 

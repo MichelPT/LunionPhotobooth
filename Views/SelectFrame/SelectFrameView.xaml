@@ -132,7 +132,7 @@
                                   
 
             <Grid Grid.Row="2">
-                <!-- Scrollable Frame List -->
+                <!-- Scrollable Frame List (Touch-optimized, no scrollbar) -->
                 <ScrollViewer x:Name="FrameScrollViewer"
                   VerticalScrollBarVisibility="Disabled"
                   HorizontalScrollBarVisibility="Hidden"
@@ -142,68 +142,87 @@
                   Margin="0,50,0,30">
                     <ItemsControl ItemsSource="{Binding FilteredFrames}">
                         <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal"
-                                HorizontalAlignment="Left"/>
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate>
-                                <Border BorderBrush="White"
-                            Margin="20,0,10, 0"
-                            MouseDown="Frame_MouseDown"
-                            PreviewTouchDown="Frame_TouchDown"
-                            Cursor="Hand">
-                                    <Image Source="{Binding ThumbnailPath}"
-                               MaxHeight="800"
-                               Stretch="Uniform"/>
-                                    <Border.Style>
-                                        <Style TargetType="Border">
-                                            <Setter Property="BorderThickness" Value="0"/>
-                                            <Style.Triggers>
-                                                <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                                    <Setter Property="BorderThickness" Value="5"/>
-                                                </DataTrigger>
-                                            </Style.Triggers>
-                                        </Style>
-                                    </Border.Style>
-                                </Border>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
-                </ScrollViewer>
+ <ItemsPanelTemplate>
+   <StackPanel Orientation="Horizontal"
+       HorizontalAlignment="Left"/>
+   </ItemsPanelTemplate>
+  </ItemsControl.ItemsPanel>
+            <ItemsControl.ItemTemplate>
+   <DataTemplate>
+<!-- Frame Container with White Background and Border -->
+  <Border Background="White"
+ BorderBrush="#DDDDDD"
+BorderThickness="2"
+CornerRadius="10"
+ Margin="15,10,15,10"
+       Padding="10"
+ MouseDown="Frame_MouseDown"
+   PreviewTouchDown="Frame_TouchDown"
+       Cursor="Hand">
+    <!-- Shadow Effect -->
+    <Border.Effect>
+       <DropShadowEffect Color="#40000000" 
+     BlurRadius="10"
+        ShadowDepth="3"
+    Opacity="0.5"/>
+       </Border.Effect>
+    
+      <!-- Inner Border for Selection Highlight -->
+    <Border x:Name="SelectionBorder"
+BorderBrush="#FFAF3925"
+  Padding="5"
+   CornerRadius="8">
+       <Image Source="{Binding ThumbnailPath}"
+  MaxHeight="750"
+Stretch="Uniform"/>
+    <Border.Style>
+ <Style TargetType="Border">
+<Setter Property="BorderThickness" Value="0"/>
+   <Style.Triggers>
+  <DataTrigger Binding="{Binding IsSelected}" Value="True">
+   <Setter Property="BorderThickness" Value="4"/>
+       </DataTrigger>
+       </Style.Triggers>
+      </Style>
+      </Border.Style>
+   </Border>
+       </Border>
+  </DataTemplate>
+  </ItemsControl.ItemTemplate>
+   </ItemsControl>
+</ScrollViewer>
 
-                <!-- Overlay Button -->
-                <Button Click="SelectButton_Click"
+ <!-- Overlay Button -->
+ <Button Click="SelectButton_Click"
       PreviewTouchDown="SelectButton_TouchDown"
-            HorizontalAlignment="Center"
-            VerticalAlignment="Bottom"
-            Margin="0,0,0,40"
-            Padding="0"
-            Background="Transparent"
-            BorderThickness="0"
-            Cursor="Hand"
-            Visibility="{Binding SelectButtonVisibility}"
-            Panel.ZIndex="10">
-                    <Button.Style>
-                        <Style TargetType="Button">
-                            <Setter Property="Template">
-                                <Setter.Value>
-                                    <ControlTemplate TargetType="Button">
-                                        <Border Background="{TemplateBinding Background}"
-                                    CornerRadius="8"
-                                    Padding="{TemplateBinding Padding}">
-                                            <Image Source="/Assets/SelectFrameView/button_select_frame.png"
-                                       MaxHeight="100"
-                                       Stretch="Uniform"/>
-                                        </Border>
-                                    </ControlTemplate>
-                                </Setter.Value>
-                            </Setter>
-                        </Style>
-                    </Button.Style>
-                </Button>
-            </Grid>
+      HorizontalAlignment="Center"
+         VerticalAlignment="Bottom"
+ Margin="0,0,0,40"
+  Padding="0"
+  Background="Transparent"
+BorderThickness="0"
+   Cursor="Hand"
+      Visibility="{Binding SelectButtonVisibility}"
+  Panel.ZIndex="10">
+       <Button.Style>
+      <Style TargetType="Button">
+     <Setter Property="Template">
+       <Setter.Value>
+   <ControlTemplate TargetType="Button">
+     <Border Background="{TemplateBinding Background}"
+CornerRadius="8"
+ Padding="{TemplateBinding Padding}">
+       <Image Source="/Assets/SelectFrameView/button_select_frame.png"
+  MaxHeight="100"
+  Stretch="Uniform"/>
+</Border>
+            </ControlTemplate>
+         </Setter.Value>
+     </Setter>
+     </Style>
+  </Button.Style>
+  </Button>
+      </Grid>
 
         </Grid>
     </Grid>

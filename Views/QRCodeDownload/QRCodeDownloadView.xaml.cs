@@ -212,6 +212,13 @@ HandleUploadError("Upload timed out");
   EmailHintText.Visibility = string.IsNullOrEmpty(email) ? Visibility.Visible : Visibility.Collapsed;
  }
 
+   // Show domain suggestions if typing username (no @ yet)
+    if (EmailSuggestionsPanel != null)
+   {
+        bool showSuggestions = !string.IsNullOrEmpty(email) && !email.Contains("@");
+  EmailSuggestionsPanel.Visibility = showSuggestions ? Visibility.Visible : Visibility.Collapsed;
+        }
+
       // Validate email
    bool isValid = IsValidEmail(email);
 
@@ -219,11 +226,60 @@ SendEmailButton.IsEnabled = isValid;
       SendEmailButton.Opacity = isValid ? 1.0 : 0.5;
         }
 
-      // Email input got focus - show Windows touch keyboard
+        // Email input got focus - show Windows touch keyboard
  private void EmailInputBox_GotFocus(object sender, RoutedEventArgs e)
-        {
+  {
      ShowTouchKeyboard();
       }
+
+   // ✅ NEW: Handle text input to ensure valid email characters
+    private void EmailInputBox_PreviewTextInput(object sender, System.Windows.Input.TextCompositionEventArgs e)
+ {
+  // Allow alphanumeric, @, ., _, -, +
+  var regex = new Regex(@"^[a-zA-Z0-9@._\-+]$");
+       if (!regex.IsMatch(e.Text))
+     {
+      e.Handled = true; // Block invalid characters
+       }
+        }
+
+        // ✅ NEW: Handle domain suggestion button clicks
+   private void DomainSuggestion_Click(object sender, RoutedEventArgs e)
+   {
+   if (sender is Button button && button.Tag is string domain)
+    {
+         string currentText = EmailInputBox.Text.Trim();
+ 
+          // If there's text but no @, add @ and domain
+ if (!string.IsNullOrEmpty(currentText) && !currentText.Contains("@"))
+   {
+       EmailInputBox.Text = $"{currentText}@{domain}";
+         EmailInputBox.CaretIndex = EmailInputBox.Text.Length; // Move cursor to end
+   Console.WriteLine($"📧 Applied domain suggestion: @{domain}");
+    }
+    else if (string.IsNullOrEmpty(currentText))
+       {
+     // If empty, just show the domain
+    EmailInputBox.Text = $"@{domain}";
+       EmailInputBox.CaretIndex = 0; // Move cursor to start for username input
+       Console.WriteLine($"📧 Applied domain suggestion: @{domain}");
+     }
+        else if (currentText.Contains("@"))
+     {
+    // If already has @, replace domain part
+     int atIndex = currentText.IndexOf("@");
+           EmailInputBox.Text = $"{currentText.Substring(0, atIndex)}@{domain}";
+        EmailInputBox.CaretIndex = EmailInputBox.Text.Length;
+   Console.WriteLine($"📧 Replaced domain with: @{domain}");
+     }
+
+ // Hide suggestions after selection
+   EmailSuggestionsPanel.Visibility = Visibility.Collapsed;
+   
+   // Trigger validation
+ EmailInputBox_TextChanged(EmailInputBox, new TextChangedEventArgs(TextBox.TextChangedEvent, UndoAction.None));
+   }
+ }
 
   // Show Windows on-screen touch keyboard using InputPane (no elevation required)
    private void ShowTouchKeyboard()
@@ -241,7 +297,7 @@ var inputPane = InputPaneInterop.GetForWindow(new System.Windows.Interop.WindowI
    // Method 2: Fallback to TabTip.exe without elevation
   var processInfo = new ProcessStartInfo
       {
-      FileName = "cmd.exe",
+  FileName = "cmd.exe",
   Arguments = "/c start tabtip.exe",
       CreateNoWindow = true,
    UseShellExecute = false
@@ -264,7 +320,7 @@ var inputPane = InputPaneInterop.GetForWindow(new System.Windows.Interop.WindowI
  try
  {
 // Simple regex for email validation
-       var regex = new Regex(@"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$");
+     var regex = new Regex(@"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$");
    return regex.IsMatch(email);
    }
        catch
@@ -274,12 +330,12 @@ var inputPane = InputPaneInterop.GetForWindow(new System.Windows.Interop.WindowI
    }
 
  // Send email button handler
-        private async void SendEmailButton_Click(object sender, RoutedEventArgs e)
+private async void SendEmailButton_Click(object sender, RoutedEventArgs e)
      {
  string recipientEmail = EmailInputBox.Text.Trim();
 
 if (string.IsNullOrEmpty(_googleDriveUrl))
- {
+     {
  MessageBox.Show("Photos are still uploading. Please wait...", "Upload in Progress",
  MessageBoxButton.OK, MessageBoxImage.Information);
  return;
@@ -296,8 +352,8 @@ if (string.IsNullOrEmpty(_googleDriveUrl))
         var confirmResult = MessageBox.Show(
          $"Send photos to this email?\n\n{recipientEmail}\n\nPlease double-check it's correct!",
  "Confirm Email Address",
-    MessageBoxButton.YesNo,
-          MessageBoxImage.Question);
+  MessageBoxButton.YesNo,
+      MessageBoxImage.Question);
  
       if (confirmResult != MessageBoxResult.Yes)
  {
@@ -343,7 +399,7 @@ if (string.IsNullOrEmpty(_googleDriveUrl))
   }
 
   // Send email via API
-        private async Task SendPhotoEmailAsync(string recipientEmail, string googleDriveLink)
+ private async Task SendPhotoEmailAsync(string recipientEmail, string googleDriveLink)
         {
     string backendUrl = "http://localhost:5000/api/email/send-photos";
 
@@ -362,10 +418,10 @@ if (string.IsNullOrEmpty(_googleDriveUrl))
 
      var response = await client.PostAsJsonAsync(backendUrl, requestData);
 
-       if (!response.IsSuccessStatusCode)
+ if (!response.IsSuccessStatusCode)
    {
      var errorContent = await response.Content.ReadAsStringAsync();
-     throw new Exception($"Email API failed: {response.StatusCode} - {errorContent}");
+  throw new Exception($"Email API failed: {response.StatusCode} - {errorContent}");
   }
 
    var responseContent = await response.Content.ReadAsStringAsync();
@@ -378,7 +434,7 @@ if (string.IsNullOrEmpty(_googleDriveUrl))
         // Stop and reset timer
      SessionManager.StopSessionTimer();
     SessionManager.ResetSessionTimer();
-       
+   
  Console.WriteLine("⏭️ Skip button clicked - navigating to Idle");
       NavigateToIdle();
  }
@@ -386,14 +442,14 @@ if (string.IsNullOrEmpty(_googleDriveUrl))
   // Navigate to Idle view
         private void NavigateToIdle()
         {
-    if (NavigationService != null)
+  if (NavigationService != null)
  {
-      NavigationService.Navigate(new IdleView());
+  NavigationService.Navigate(new IdleView());
   }
   }
 
-    // Generate QR Code image from data
-        private BitmapImage GenerateQRCodeImage(string data)
+  // Generate QR Code image from data
+      private BitmapImage GenerateQRCodeImage(string data)
    {
   try
 {
@@ -416,11 +472,11 @@ return ConvertBytesToBitmapImage(qrCodeBytes);
   {
 if (imageData == null || imageData.Length == 0) return null;
 
-       var image = new BitmapImage();
+ var image = new BitmapImage();
       using (var mem = new MemoryStream(imageData))
  {
-    mem.Position = 0;
-    image.BeginInit();
+ mem.Position = 0;
+ image.BeginInit();
  image.CreateOptions = BitmapCreateOptions.PreservePixelFormat;
   image.CacheOption = BitmapCacheOption.OnLoad;
      image.UriSource = null;
@@ -446,18 +502,18 @@ if (imageData == null || imageData.Length == 0) return null;
         {
    try
   {
-     var inputPaneGuid = new Guid("640885CF-4F89-4C2F-9B2F-7F0AE9BC38E7");
+   var inputPaneGuid = new Guid("640885CF-4F89-4C2F-9B2F-7F0AE9BC38E7");
 var inputPaneType = Type.GetTypeFromCLSID(new Guid("4ce576fa-83dc-4F88-951c-9d0782b4e376"));
    if (inputPaneType == null) return null;
 
-    var inputPaneInterop = Activator.CreateInstance(inputPaneType) as IInputPaneInterop;
+ var inputPaneInterop = Activator.CreateInstance(inputPaneType) as IInputPaneInterop;
      if (inputPaneInterop == null) return null;
 
  inputPaneInterop.GetForWindow(hwnd, ref inputPaneGuid, out var inputPane);
-         return inputPane;
+      return inputPane;
   }
   catch
-   {
+ {
   return null;
   }
   }

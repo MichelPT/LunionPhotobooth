@@ -13,14 +13,18 @@ namespace PhotoboothApp.Views.SendAndPrint
     public partial class SendAndPrintView : Page
     {
         private readonly string _finalImagePath;
+        private readonly int _printQuantity;
         private PrintQueue? _defaultPrinter;
 
-        public SendAndPrintView(string finalImagePath)
+        public SendAndPrintView(string finalImagePath, int printQuantity = 1)
         {
             InitializeComponent();
             _finalImagePath = finalImagePath;
+            _printQuantity = printQuantity;
             this.Loaded += Page_Loaded;
             this.Unloaded += Page_Unloaded;
+
+            Console.WriteLine($"📄 SendAndPrintView initialized with {_printQuantity} copies to print");
         }
 
         private void Page_Loaded(object sender, RoutedEventArgs e)
@@ -101,7 +105,7 @@ namespace PhotoboothApp.Views.SendAndPrint
             {
                 // ✅ STOP THE TIMER - User clicked print, session is complete
                 SessionManager.StopSessionTimer();
-                Console.WriteLine("🖨️ Print button clicked - timer stopped");
+                Console.WriteLine($"🖨️ Print button clicked - printing {_printQuantity} copies - timer stopped");
 
                 // Start printing in background task
                 _ = Task.Run(() =>
@@ -133,6 +137,8 @@ namespace PhotoboothApp.Views.SendAndPrint
         private void PrintImageDirectly()
         {
             if (_defaultPrinter == null || !File.Exists(_finalImagePath)) return;
+
+            Console.WriteLine($"🖨️ Starting print job: {_printQuantity} copies of {Path.GetFileName(_finalImagePath)}");
 
             // Load the image
             BitmapImage bitmap = new BitmapImage();
@@ -175,10 +181,24 @@ namespace PhotoboothApp.Views.SendAndPrint
                 context.DrawImage(bitmap, new Rect(x, y, drawWidth, drawHeight));
             }
 
-            // Print the visual
+            // Print the specified number of copies
             XpsDocumentWriter writer = PrintQueue.CreateXpsDocumentWriter(_defaultPrinter);
-            writer.Write(visual);
-        }
+            
+            for (int i = 0; i < _printQuantity; i++)
+            {
+                try
+                {
+                    writer.Write(visual);
+                    Console.WriteLine($"  ✅ Printed copy {i + 1}/{_printQuantity}");
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"  ❌ Failed to print copy {i + 1}/{_printQuantity}: {ex.Message}");
+                }
+            }
+           
+           Console.WriteLine($"🖨️ Print job completed: {_printQuantity} copies sent to printer");
+         }
 
         // Alternative Method 2: Print using System.Drawing (if you need more control)
         private void PrintImageUsingSystemDrawing()

@@ -85,27 +85,119 @@ Margin="0,0,0,20">
       VerticalContentAlignment="Center"
  HorizontalAlignment="Stretch"
        TextChanged="EmailInputBox_TextChanged"
-             GotFocus="EmailInputBox_GotFocus">
+             GotFocus="EmailInputBox_GotFocus"
+   PreviewTextInput="EmailInputBox_PreviewTextInput">
      <TextBox.FontFamily>
     <FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</FontFamily>
  </TextBox.FontFamily>
+      <TextBox.InputScope>
+ <InputScope>
+          <InputScope.Names>
+          <InputScopeName NameValue="EmailSmtpAddress"/>
+ </InputScope.Names>
+ </InputScope>
+   </TextBox.InputScope>
  </TextBox>
 
-           <!-- Hint Text (visible when TextBox is empty) -->
+       <!-- Hint Text (visible when TextBox is empty) -->
      <TextBlock x:Name="EmailHintText"
-            Text="your@email.com"
+ Text="yourname@gmail.com"
       FontSize="38"
-                  FontWeight="Bold"
+           FontWeight="Bold"
   Foreground="#FFAFAFAF"
-       IsHitTestVisible="False"
+ IsHitTestVisible="False"
      Padding="20,15"
      VerticalAlignment="Center"
+                
       Visibility="Visible">
  <TextBlock.FontFamily>
-             <FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</FontFamily>
-        </TextBlock.FontFamily>
-           </TextBlock>
+   <FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</FontFamily>
+    </TextBlock.FontFamily>
+ </TextBlock>
       </Grid>
+
+          <!-- Email Domain Suggestions (shown when typing) -->
+           <StackPanel x:Name="EmailSuggestionsPanel" 
+   Visibility="Collapsed"
+           Margin="0,-10,0,10">
+   <TextBlock Text="Common domains:"
+     FontSize="14"
+  Foreground="#AAAAAA"
+            Margin="0,0,0,5"
+         HorizontalAlignment="Center">
+    <TextBlock.FontFamily>
+          <FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</FontFamily>
+      </TextBlock.FontFamily>
+     </TextBlock>
+          <StackPanel Orientation="Horizontal" 
+ HorizontalAlignment="Center"
+              Margin="0,5,0,0">
+<Button x:Name="GmailSuggestion"
+     Content="@gmail.com"
+ Click="DomainSuggestion_Click"
+           Tag="gmail.com"
+           FontSize="16"
+             Foreground="#FFAF3925"
+           Background="Transparent"
+              BorderBrush="#FFAF3925"
+         BorderThickness="2"
+            Padding="15,5"
+       Margin="5,0"
+        Cursor="Hand">
+        <Button.FontFamily>
+  <FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</FontFamily>
+       </Button.FontFamily>
+          </Button>
+<Button x:Name="YahooSuggestion"
+      Content="@yahoo.com"
+   Click="DomainSuggestion_Click"
+  Tag="yahoo.com"
+         FontSize="16"
+        Foreground="#FFAF3925"
+            Background="Transparent"
+   BorderBrush="#FFAF3925"
+BorderThickness="2"
+      Padding="15,5"
+          Margin="5,0"
+                   Cursor="Hand">
+   <Button.FontFamily>
+        <FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</FontFamily>
+          </Button.FontFamily>
+    </Button>
+          <Button x:Name="OutlookSuggestion"
+    Content="@outlook.com"
+        Click="DomainSuggestion_Click"
+              Tag="outlook.com"
+                FontSize="16"
+               Foreground="#FFAF3925"
+       Background="Transparent"
+       BorderBrush="#FFAF3925"
+      BorderThickness="2"
+        Padding="15,5"
+  Margin="5,0"
+     Cursor="Hand">
+     <Button.FontFamily>
+     <FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</FontFamily>
+                  </Button.FontFamily>
+       </Button>
+                 <Button x:Name="HotmailSuggestion"
+        Content="@hotmail.com"
+         Click="DomainSuggestion_Click"
+    Tag="hotmail.com"
+FontSize="16"
+             Foreground="#FFAF3925"
+             Background="Transparent"
+      BorderBrush="#FFAF3925"
+       BorderThickness="2"
+   Padding="15,5"
+                   Margin="5,0"
+               Cursor="Hand">
+            <Button.FontFamily>
+ <FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</FontFamily>
+             </Button.FontFamily>
+ </Button>
+  </StackPanel>
+  </StackPanel>
 
                     <!-- Send Email Button -->
                     <Button x:Name="SendEmailButton" 
@@ -137,31 +229,31 @@ Margin="0,0,0,20">
 VerticalAlignment="Center"
           Margin="0,100,0,30">
      <!-- Circular Progress Indicator -->
-        <Grid Width="80" Height="80" Margin="0,0,0,20">
-    <Ellipse Stroke="White" StrokeThickness="6" Opacity="0.3"/>
-    <Ellipse x:Name="QRLoadingSpinner" 
-   Stroke="#FFAF3925"
-         StrokeThickness="6"
-          StrokeDashArray="40 60"
-          RenderTransformOrigin="0.5,0.5">
-        <Ellipse.RenderTransform>
-    <RotateTransform x:Name="QRSpinnerRotation" Angle="0"/>
-          </Ellipse.RenderTransform>
-           <Ellipse.Triggers>
-       <EventTrigger RoutedEvent="Loaded">
-            <BeginStoryboard>
-           <Storyboard RepeatBehavior="Forever">
-       <DoubleAnimation Storyboard.TargetName="QRSpinnerRotation"
-    Storyboard.TargetProperty="Angle"
-   From="0" To="360"
-    Duration="0:0:1.2"/>
-     </Storyboard>
-  </BeginStoryboard>
-   </EventTrigger>
-        </Ellipse.Triggers>
-    </Ellipse>
- </Grid>
-    <TextBlock Text="☁️ Uploading to Google Drive..."
+                        <Grid Width="200" Height="200" Margin="0,0,10,0" VerticalAlignment="Center">
+                            <Ellipse Stroke="#FFAF3925" StrokeThickness="3" Opacity="0.3"/>
+                            <Ellipse x:Name="LoadingSpinner" 
+           Stroke="#FFAF3925" 
+          StrokeThickness="3"
+           StrokeDashArray="20 80"
+       RenderTransformOrigin="0.5,0.5">
+                                <Ellipse.RenderTransform>
+                                    <RotateTransform x:Name="SpinnerRotation" Angle="0"/>
+                                </Ellipse.RenderTransform>
+                                <Ellipse.Triggers>
+                                    <EventTrigger RoutedEvent="Loaded">
+                                        <BeginStoryboard>
+                                            <Storyboard RepeatBehavior="Forever">
+                                                <DoubleAnimation Storyboard.TargetName="SpinnerRotation"
+     Storyboard.TargetProperty="Angle"
+       From="0" To="360"
+    Duration="0:0:1"/>
+                                            </Storyboard>
+                                        </BeginStoryboard>
+                                    </EventTrigger>
+                                </Ellipse.Triggers>
+                            </Ellipse>
+                        </Grid>
+                        <TextBlock Text="☁️ Uploading to Google Drive..."
     FontSize="28"
        FontWeight="Bold"
        Foreground="White"

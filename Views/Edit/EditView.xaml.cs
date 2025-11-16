@@ -455,23 +455,26 @@ Console.WriteLine($"  Filtered slot {i + 1}: {filtered.Width}x{filtered.Height}"
         private void ContinueButton_Click(object sender, RoutedEventArgs e)
         {
 try
-            {
+         {
      // Save the filtered composite with frame
         SaveFilteredComposite();
-         Console.WriteLine("✅ Saved filtered composite with frame");
-             
+       Console.WriteLine("✅ Saved filtered composite with frame");
+        
        // Small delay to ensure file is fully written to disk
         System.Threading.Thread.Sleep(100);
      }
   catch (Exception ex)
-            {
+  {
          MessageBox.Show($"Failed to save filter changes: {ex.Message}");
     return;
-       }
+    }
 
             if (NavigationService != null)
  {
-    NavigationService.Navigate(new SendAndPrintView(_imageFilePath));
+       // ✅ Get print quantity from SessionManager and pass to SendAndPrintView
+ int printQuantity = SessionManager.PrintQuantity;
+       Console.WriteLine($"📄 Navigating to SendAndPrintView with {printQuantity} copies");
+       NavigationService.Navigate(new SendAndPrintView(_imageFilePath, printQuantity));
         }
    }
 
