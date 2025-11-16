@@ -66,16 +66,45 @@
                 <!-- Loading Indicator (shown while fetching price) -->
          <StackPanel x:Name="LoadingPanel" 
     HorizontalAlignment="Center" 
-       Margin="0,-20,0,0"
+ Margin="0,0,0,0"
      Visibility="Visible">
-      <TextBlock Text="Loading price..."
-Foreground="Gray"
-       FontSize="18"
-       HorizontalAlignment="Center"
-   Margin="0,10,0,0">
-       <TextBlock.FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</TextBlock.FontFamily>
-  </TextBlock>
-        </StackPanel>
+      <!-- Circular Progress Indicator and Text in One Row -->
+      <StackPanel Orientation="Horizontal" HorizontalAlignment="Center">
+    <!-- Circular Progress Indicator -->
+      <Grid Width="25" Height="25" Margin="0,0,10,0" VerticalAlignment="Center">
+<Ellipse Stroke="#FFAF3925" StrokeThickness="3" Opacity="0.3"/>
+                    <Ellipse x:Name="LoadingSpinner" 
+           Stroke="#FFAF3925" 
+          StrokeThickness="3"
+           StrokeDashArray="20 80"
+       RenderTransformOrigin="0.5,0.5">
+        <Ellipse.RenderTransform>
+      <RotateTransform x:Name="SpinnerRotation" Angle="0"/>
+      </Ellipse.RenderTransform>
+          <Ellipse.Triggers>
+    <EventTrigger RoutedEvent="Loaded">
+   <BeginStoryboard>
+         <Storyboard RepeatBehavior="Forever">
+           <DoubleAnimation Storyboard.TargetName="SpinnerRotation"
+     Storyboard.TargetProperty="Angle"
+       From="0" To="360"
+    Duration="0:0:1"/>
+         </Storyboard>
+</BeginStoryboard>
+  </EventTrigger>
+       </Ellipse.Triggers>
+      </Ellipse>
+           </Grid>
+    
+      <!-- Loading Text -->
+           <TextBlock Text="Loading price..."
+            Foreground="#FFAF3925"
+                  FontSize="20"
+      VerticalAlignment="Center">
+        <TextBlock.FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</TextBlock.FontFamily>
+                </TextBlock>
+       </StackPanel>
+   </StackPanel>
 
      <!-- Price Display and Voucher Info -->
        <StackPanel x:Name="PriceDisplayPanel" 

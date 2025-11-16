@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
+    <ApplicationIcon>Assets\AppIcon\lunion_logo.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
@@ -59,6 +60,10 @@
     <None Remove="Assets\TimerAttention\AttentionCard.png" />
     <None Remove="Assets\Voucher\voucherButton.png" />
     <None Remove="Assets\Voucher\voucherCard.png" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Include="Assets\AppIcon\lunion_logo.ico" />
   </ItemGroup>
 
   <ItemGroup>

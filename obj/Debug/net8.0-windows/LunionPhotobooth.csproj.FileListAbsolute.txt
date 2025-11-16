@@ -136,3 +136,4 @@ C:\Projects\lunionphotobooth-app\bin\Debug\net8.0-windows\runtimes\win-x64\nativ
 C:\Projects\lunionphotobooth-app\bin\Debug\net8.0-windows\runtimes\win-x64\native\openh264-2.4.1-win64.dll
 C:\Projects\lunionphotobooth-app\bin\Debug\net8.0-windows\runtimes\win-x86\native\H264SharpNative-win32.dll
 C:\Projects\lunionphotobooth-app\bin\Debug\net8.0-windows\runtimes\win-x86\native\openh264-2.4.1-win32.dll
+C:\Projects\lunionphotobooth-app\obj\Debug\net8.0-windows\LunionPhotobooth_Content.g.cs

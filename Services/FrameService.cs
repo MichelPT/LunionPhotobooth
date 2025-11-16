@@ -1,4 +1,4 @@
-﻿// Services/FrameService.cs - FIXED VERSION with proper JSON serialization
+﻿// Services/FrameService.cs - UPDATED VERSION with active frame filtering
 using PhotoboothApp.Views.SelectFrame;
 using System;
 using System.Collections.Generic;
@@ -134,7 +134,7 @@ namespace PhotoboothApp.Services
                     return result;
                 }
 
-                // Step 4: Delete files that no longer exist on server
+                // Step 4: Delete files that no longer exist on server OR belong to inactive frames
                 foreach (var fileName in syncResult.Data.FilesToDelete)
                 {
                     try
@@ -272,9 +272,116 @@ namespace PhotoboothApp.Services
         }
 
         /// <summary>
-        /// Get all local frames
+        /// Get all ACTIVE frames from server and match with local files
+        /// ONLY returns frames that exist locally AND are active on server
         /// </summary>
-        public List<LocalFrame> GetLocalFrames()
+        public async Task<List<LocalFrame>> GetLocalFramesAsync()
+        {
+            var frames = new List<LocalFrame>();
+
+            try
+            {
+                // Step 1: Get ACTIVE frames from backend
+                Console.WriteLine("[FrameService] Fetching active frames from server...");
+                var response = await _httpClient.GetAsync($"{_baseUrl}?includeInactive=false");
+
+                if (!response.IsSuccessStatusCode)
+                {
+                    Console.WriteLine($"[FrameService] Failed to fetch active frames: {response.StatusCode}");
+                    // Fallback to local-only mode
+                    return GetLocalFrames();
+                }
+
+                var content = await response.Content.ReadAsStringAsync();
+                var apiResponse = JsonSerializer.Deserialize<ApiResponse>(content, _jsonOptions);
+
+                if (apiResponse?.Data == null || apiResponse.Data.Count == 0)
+                {
+                    Console.WriteLine("[FrameService] No active frames found on server");
+                    return frames;
+                }
+
+                Console.WriteLine($"[FrameService] Found {apiResponse.Data.Count} active frames on server");
+
+                // Step 2: Build set of active frame filenames
+                var activeFrameImages = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+                foreach (var frame in apiResponse.Data)
+                {
+                    if (!string.IsNullOrEmpty(frame.ImageUrl))
+                    {
+                        var imageName = Path.GetFileName(frame.ImageUrl);
+                        activeFrameImages.Add(imageName);
+                        Console.WriteLine($"[FrameService] Active frame image: {imageName}");
+                    }
+                }
+
+                // Step 3: Check local files and only include those that match active frames
+                if (!Directory.Exists(_framesPath))
+                {
+                    Console.WriteLine("[FrameService] Frames directory does not exist");
+                    return frames;
+                }
+
+                var imageFiles = Directory.GetFiles(_framesPath, "*.png")
+                    .Concat(Directory.GetFiles(_framesPath, "*.jpg"))
+                    .Concat(Directory.GetFiles(_framesPath, "*.jpeg"));
+
+                foreach (var imagePath in imageFiles)
+                {
+                    var imageFileName = Path.GetFileName(imagePath);
+
+                    // ONLY include if this image belongs to an active frame
+                    if (!activeFrameImages.Contains(imageFileName))
+                    {
+                        Console.WriteLine($"[FrameService] Skipping inactive/deleted frame: {imageFileName}");
+                        continue;
+                    }
+
+                    var fileName = Path.GetFileNameWithoutExtension(imagePath);
+                    var metadataPath = Path.Combine(_framesPath, $"{fileName}.json");
+
+                    if (File.Exists(metadataPath))
+                    {
+                        try
+                        {
+                            var metadata = JsonSerializer.Deserialize<FrameMetadata>(
+                                File.ReadAllText(metadataPath), _jsonOptions);
+
+                            if (metadata != null)
+                            {
+                                frames.Add(new LocalFrame
+                                {
+                                    Name = metadata.Name ?? fileName,
+                                    ImagePath = imagePath,
+                                    MetadataPath = metadataPath,
+                                    Metadata = metadata
+                                });
+                                Console.WriteLine($"[FrameService] Loaded active frame: {metadata.Name}");
+                            }
+                        }
+                        catch (Exception ex)
+                        {
+                            Console.WriteLine($"[FrameService] Failed to parse metadata for {fileName}: {ex.Message}");
+                        }
+                    }
+                }
+
+                Console.WriteLine($"[FrameService] Total active frames loaded: {frames.Count}");
+                return frames;
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"[FrameService] Error fetching active frames: {ex.Message}");
+                // Fallback to local-only mode
+                return GetLocalFrames();
+            }
+        }
+
+        /// <summary>
+        /// Get all local frames (OLD METHOD - now private, used as fallback only)
+        /// This does NOT filter by active status
+        /// </summary>
+        private List<LocalFrame> GetLocalFrames()
         {
             var frames = new List<LocalFrame>();
 

@@ -1,0 +1,10 @@
+# Exclude downloaded frame templates from deployment
+# These will be downloaded automatically on first run
+
+Assets\Frames\*.png
+Assets\Frames\*.jpg
+Assets\Frames\*.jpeg
+Assets\Frames\layout*.json
+
+# But keep the folder structure
+# The app will create these on first run

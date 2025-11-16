@@ -28,14 +28,18 @@ namespace PhotoboothApp.Views.SendAndPrint
             // Load and display the final image
             if (File.Exists(_finalImagePath))
             {
+                // Force reload the image file (don't use cache)
+                // This ensures we see the latest filtered version from EditView
                 BitmapImage bitmap = new BitmapImage();
                 bitmap.BeginInit();
                 bitmap.UriSource = new Uri(_finalImagePath, UriKind.Absolute);
-                bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                bitmap.CacheOption = BitmapCacheOption.OnLoad;  // Load into memory
+                bitmap.CreateOptions = BitmapCreateOptions.IgnoreImageCache;  // ✅ Ignore cache!
                 bitmap.EndInit();
                 bitmap.Freeze();
 
                 FinalImagePreview.Source = bitmap;
+                Console.WriteLine($"✅ Loaded final image: {Path.GetFileName(_finalImagePath)}");
             }
 
             // Initialize default printer

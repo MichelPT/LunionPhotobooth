@@ -46,10 +46,33 @@
   Stretch="Uniform"/>
 
                 <!-- Email Card Content -->
-                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,50,0,0">
+                <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,100,0,0">
 
-                    <!-- Email Input Display -->
-                    <Grid Width="600" Height="100" Margin="0,100,0,20">
+                    <!-- Email Instruction Text -->
+   <TextBlock Text="Please double-check your email address"
+   FontSize="22"
+      FontWeight="Bold"
+Foreground="#FFAF3925"
+         TextAlignment="Center"
+      HorizontalAlignment="Center"
+   Margin="0,80,0,10">
+  <TextBlock.FontFamily>
+<FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</FontFamily>
+    </TextBlock.FontFamily>
+ </TextBlock>
+ <TextBlock Text="Make sure it's correct before sending"
+FontSize="16"
+   Foreground="#666666"
+     TextAlignment="Center"
+        HorizontalAlignment="Center"
+Margin="0,0,0,20">
+   <TextBlock.FontFamily>
+ <FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</FontFamily>
+ </TextBlock.FontFamily>
+   </TextBlock>
+
+         <!-- Email Input Display -->
+         <Grid Width="600" Height="100" Margin="0,10,0,20">
                         <!-- Actual TextBox (will trigger Windows touch keyboard) -->
                         <TextBox x:Name="EmailInputBox"
   Text=""
@@ -71,7 +94,7 @@
            <!-- Hint Text (visible when TextBox is empty) -->
      <TextBlock x:Name="EmailHintText"
             Text="your@email.com"
-      FontSize="48"
+      FontSize="38"
                   FontWeight="Bold"
   Foreground="#FFAFAFAF"
        IsHitTestVisible="False"
@@ -111,26 +134,52 @@
                     <!-- Loading Indicator (shown while uploading) -->
                     <StackPanel x:Name="LoadingIndicator"
        HorizontalAlignment="Center"
-        VerticalAlignment="Center"
-          Margin="0,50,0,30">
-      <TextBlock Text="☁️ Uploading..."
-    FontSize="32"
+VerticalAlignment="Center"
+          Margin="0,100,0,30">
+     <!-- Circular Progress Indicator -->
+        <Grid Width="80" Height="80" Margin="0,0,0,20">
+    <Ellipse Stroke="White" StrokeThickness="6" Opacity="0.3"/>
+    <Ellipse x:Name="QRLoadingSpinner" 
+   Stroke="#FFAF3925"
+         StrokeThickness="6"
+          StrokeDashArray="40 60"
+          RenderTransformOrigin="0.5,0.5">
+        <Ellipse.RenderTransform>
+    <RotateTransform x:Name="QRSpinnerRotation" Angle="0"/>
+          </Ellipse.RenderTransform>
+           <Ellipse.Triggers>
+       <EventTrigger RoutedEvent="Loaded">
+            <BeginStoryboard>
+           <Storyboard RepeatBehavior="Forever">
+       <DoubleAnimation Storyboard.TargetName="QRSpinnerRotation"
+    Storyboard.TargetProperty="Angle"
+   From="0" To="360"
+    Duration="0:0:1.2"/>
+     </Storyboard>
+  </BeginStoryboard>
+   </EventTrigger>
+        </Ellipse.Triggers>
+    </Ellipse>
+ </Grid>
+    <TextBlock Text="☁️ Uploading to Google Drive..."
+    FontSize="28"
        FontWeight="Bold"
        Foreground="White"
-             TextAlignment="Center"
-          Margin="0,0,0,20"/>
-            <TextBlock Text="Please wait while we prepare your photos"
+          TextAlignment="Center"
+      Margin="0,0,0,10">
+      <TextBlock.FontFamily>
+     <FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</FontFamily>
+</TextBlock.FontFamily>
+        </TextBlock>
+   <TextBlock Text="Please wait while we prepare your photos"
             FontSize="18"
-             Foreground="#CCCCCC"
+    Foreground="#CCCCCC"
      TextAlignment="Center"
-Margin="0,0,0,20"/>
-                 <!-- Animated dots -->
-   <TextBlock x:Name="LoadingDots"
-               Text="●●●"
-            FontSize="48"
-     Foreground="White"
-     TextAlignment="Center"
-         HorizontalAlignment="Center"/>
+       Margin="0,0,0,0">
+  <TextBlock.FontFamily>
+    <FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</FontFamily>
+    </TextBlock.FontFamily>
+  </TextBlock>
    </StackPanel>
 
    <!-- QR Code Display (hidden initially, shown after upload) -->
@@ -151,7 +200,7 @@ Margin="0,0,0,20"/>
 
         <!-- Skip Button (Bottom Right) -->
         <Button x:Name="SkipButton" 
-        Content="Skip →" 
+        Content="End Session →" 
             FontSize="24"
        FontWeight="Bold"
                 Foreground="White"

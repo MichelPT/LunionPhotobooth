@@ -1,8 +1,10 @@
-﻿using PhotoboothApp.Views.Idle;
+﻿using PhotoboothApp.Services;
+using PhotoboothApp.Views.Idle;
 using QRCoder;
 using System;
 using System.Diagnostics;
 using System.IO;
+using System.Linq;
 using System.Net.Http;
 using System.Net.Http.Json;
 using System.Runtime.InteropServices;
@@ -97,9 +99,20 @@ var timerBorder = sessionTimer?.Parent as Border;
       try
      {
   string backendUrl = "http://localhost:5000/api/upload/googledrive";
-       var requestData = new { LocalFolderPath = _sessionFolderPath };
+     
+        // Get list of files to upload (exclude hidden metadata file)
+        var filesToUpload = Directory.GetFiles(_sessionFolderPath)
+    .Where(f => !Path.GetFileName(f).StartsWith(".")) // Exclude hidden files (.photobooth_metadata.json)
+     .ToList();
+
+        var requestData = new 
+        { 
+          LocalFolderPath = _sessionFolderPath,
+   ExcludeFiles = new[] { ".photobooth_metadata.json", "session_metadata.json" } // Exclude metadata
+        };
 
  Console.WriteLine($"📤 Uploading folder: {_sessionFolderPath}");
+        Console.WriteLine($"   Excluding metadata files from upload");
 
 var response = await client.PostAsJsonAsync(backendUrl, requestData);
 
@@ -115,15 +128,15 @@ var response = await client.PostAsJsonAsync(backendUrl, requestData);
        _googleDriveUrl = jsonDoc.RootElement.GetProperty("shareableUrl").GetString();
 
       if (string.IsNullOrEmpty(_googleDriveUrl))
-    {
+  {
        throw new Exception("No shareable URL received from server");
       }
 
  Console.WriteLine($"✅ Upload successful! URL: {_googleDriveUrl}");
 
     // Generate QR code with real download URL
-       var qrImage = GenerateQRCodeImage(_googleDriveUrl);
-   
+var qrImage = GenerateQRCodeImage(_googleDriveUrl);
+ 
     // Only show QR code AFTER image is successfully generated
      QrImage.Source = qrImage;
       
@@ -137,7 +150,7 @@ if (loadingIndicator != null)
       qrPlaceholder.Visibility = Visibility.Visible;
     
       Console.WriteLine("✅ QR code displayed with Google Drive URL");
-        }
+  }
    catch (HttpRequestException httpEx)
             {
       Console.WriteLine($"❌ Network error: {httpEx.Message}");
@@ -147,15 +160,15 @@ if (loadingIndicator != null)
         {
 Console.WriteLine($"❌ Upload timeout");
 HandleUploadError("Upload timed out");
-      }
+ }
   catch (Exception ex)
    {
     Console.WriteLine($"❌ Upload error: {ex.Message}");
   HandleUploadError($"Upload failed: {ex.Message}");
    }
-        }
+     }
 
-        private void HandleUploadError(string errorMessage)
+  private void HandleUploadError(string errorMessage)
      {
     try
  {
@@ -166,14 +179,14 @@ HandleUploadError("Upload timed out");
   var qrImage = GenerateQRCodeImage(fallbackQrData);
     
    // Hide loading indicator and show QR code with fallback data
-        var loadingIndicator = FindName("LoadingIndicator") as StackPanel;
+    var loadingIndicator = FindName("LoadingIndicator") as StackPanel;
     if (loadingIndicator != null)
   loadingIndicator.Visibility = Visibility.Collapsed;
     
    var qrPlaceholder = FindName("QRCodePlaceholder") as Border;
    if (qrPlaceholder != null)
        qrPlaceholder.Visibility = Visibility.Visible;
-    
+ 
  if (QrImage != null)
  QrImage.Source = qrImage;
  }
@@ -181,10 +194,10 @@ HandleUploadError("Upload timed out");
     {
       Console.WriteLine($"Error handling upload failure: {ex.Message}");
     
-       // Still hide loading indicator even if fallback fails
-     var loadingIndicator = FindName("LoadingIndicator") as StackPanel;
+  // Still hide loading indicator even if fallback fails
+ var loadingIndicator = FindName("LoadingIndicator") as StackPanel;
       if (loadingIndicator != null)
-         loadingIndicator.Visibility = Visibility.Collapsed;
+      loadingIndicator.Visibility = Visibility.Collapsed;
  }
    }
 
@@ -203,18 +216,18 @@ HandleUploadError("Upload timed out");
    bool isValid = IsValidEmail(email);
 
 SendEmailButton.IsEnabled = isValid;
-        SendEmailButton.Opacity = isValid ? 1.0 : 0.5;
+      SendEmailButton.Opacity = isValid ? 1.0 : 0.5;
         }
 
       // Email input got focus - show Windows touch keyboard
-        private void EmailInputBox_GotFocus(object sender, RoutedEventArgs e)
+ private void EmailInputBox_GotFocus(object sender, RoutedEventArgs e)
         {
-       ShowTouchKeyboard();
-        }
+     ShowTouchKeyboard();
+      }
 
   // Show Windows on-screen touch keyboard using InputPane (no elevation required)
    private void ShowTouchKeyboard()
-        {
+ {
  try
   {
  // Method 1: Try using InputPane API (Windows 10+)
@@ -222,12 +235,12 @@ var inputPane = InputPaneInterop.GetForWindow(new System.Windows.Interop.WindowI
       inputPane?.TryShow();
        }
   catch
-    {
+ {
      try
     {
    // Method 2: Fallback to TabTip.exe without elevation
   var processInfo = new ProcessStartInfo
-         {
+      {
       FileName = "cmd.exe",
   Arguments = "/c start tabtip.exe",
       CreateNoWindow = true,
@@ -246,31 +259,31 @@ var inputPane = InputPaneInterop.GetForWindow(new System.Windows.Interop.WindowI
    // Email validation
         private bool IsValidEmail(string email)
  {
-     if (string.IsNullOrWhiteSpace(email)) return false;
+  if (string.IsNullOrWhiteSpace(email)) return false;
 
  try
  {
 // Simple regex for email validation
-         var regex = new Regex(@"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$");
+       var regex = new Regex(@"^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$");
    return regex.IsMatch(email);
    }
        catch
   {
    return false;
-     }
+}
    }
 
-        // Send email button handler
+ // Send email button handler
         private async void SendEmailButton_Click(object sender, RoutedEventArgs e)
      {
  string recipientEmail = EmailInputBox.Text.Trim();
 
 if (string.IsNullOrEmpty(_googleDriveUrl))
-     {
+ {
  MessageBox.Show("Photos are still uploading. Please wait...", "Upload in Progress",
  MessageBoxButton.OK, MessageBoxImage.Information);
  return;
-     }
+}
 
    if (!IsValidEmail(recipientEmail))
    {
@@ -279,7 +292,20 @@ if (string.IsNullOrEmpty(_googleDriveUrl))
  return;
       }
 
-            try
+   // ✅ Add confirmation dialog
+        var confirmResult = MessageBox.Show(
+         $"Send photos to this email?\n\n{recipientEmail}\n\nPlease double-check it's correct!",
+ "Confirm Email Address",
+    MessageBoxButton.YesNo,
+          MessageBoxImage.Question);
+ 
+      if (confirmResult != MessageBoxResult.Yes)
+ {
+     Console.WriteLine("📧 Email send cancelled by user");
+   return;
+ }
+
+    try
    {
  // Disable button and show loading
  SendEmailButton.IsEnabled = false;
@@ -288,13 +314,20 @@ if (string.IsNullOrEmpty(_googleDriveUrl))
        // Send email via API
  await SendPhotoEmailAsync(recipientEmail, _googleDriveUrl);
 
+  // Show success message
+        MessageBox.Show(
+    $"✅ Email sent successfully to:\n{recipientEmail}\n\nThank you for using our photobooth!",
+       "Email Sent",
+       MessageBoxButton.OK,
+     MessageBoxImage.Information);
+
   // Email sent successfully - stop and reset timer
   SessionManager.StopSessionTimer();
         SessionManager.ResetSessionTimer();
        Console.WriteLine("📧 Email sent - timer stopped");
 
      // Navigate back to idle after short delay
-     await Task.Delay(2000);
+     await Task.Delay(1500);
    NavigateToIdle();
   }
    catch (Exception ex)
@@ -302,7 +335,7 @@ if (string.IsNullOrEmpty(_googleDriveUrl))
    Console.WriteLine($"Error sending email: {ex.Message}");
 
     MessageBox.Show($"Failed to send email:\n{ex.Message}\n\nPlease try again or scan the QR code.",
-  "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+"Error", MessageBoxButton.OK, MessageBoxImage.Error);
 
     SendEmailButton.IsEnabled = true;
  SendEmailButton.Opacity = 1.0;
@@ -312,7 +345,7 @@ if (string.IsNullOrEmpty(_googleDriveUrl))
   // Send email via API
         private async Task SendPhotoEmailAsync(string recipientEmail, string googleDriveLink)
         {
-      string backendUrl = "http://localhost:5000/api/email/send-photos";
+    string backendUrl = "http://localhost:5000/api/email/send-photos";
 
   var requestData = new
   {
@@ -323,7 +356,7 @@ if (string.IsNullOrEmpty(_googleDriveUrl))
         sessionDate = DateTime.Now,
  photoCount = _photoCount,
     videoIncluded = _videoIncluded
-       };
+};
 
       Console.WriteLine($"📧 Sending email to: {recipientEmail}");
 
@@ -339,18 +372,18 @@ if (string.IsNullOrEmpty(_googleDriveUrl))
       Console.WriteLine($"✅ Email sent successfully: {responseContent}");
      }
 
-      // Skip button handler
+   // Skip button handler
   private void SkipButton_Click(object sender, RoutedEventArgs e)
     {
         // Stop and reset timer
      SessionManager.StopSessionTimer();
     SessionManager.ResetSessionTimer();
        
-   Console.WriteLine("⏭️ Skip button clicked - navigating to Idle");
+ Console.WriteLine("⏭️ Skip button clicked - navigating to Idle");
       NavigateToIdle();
  }
 
-        // Navigate to Idle view
+  // Navigate to Idle view
         private void NavigateToIdle()
         {
     if (NavigationService != null)
@@ -359,10 +392,10 @@ if (string.IsNullOrEmpty(_googleDriveUrl))
   }
   }
 
-        // Generate QR Code image from data
+    // Generate QR Code image from data
         private BitmapImage GenerateQRCodeImage(string data)
    {
-      try
+  try
 {
     QRCodeGenerator qrGenerator = new QRCodeGenerator();
   QRCodeData qrCodeData = qrGenerator.CreateQrCode(data, QRCodeGenerator.ECCLevel.Q);
@@ -375,7 +408,7 @@ return ConvertBytesToBitmapImage(qrCodeBytes);
     {
     Console.WriteLine($"Error generating QR code: {ex.Message}");
  throw;
-       }
+     }
         }
 
      // Convert byte array to BitmapImage
@@ -391,7 +424,7 @@ if (imageData == null || imageData.Length == 0) return null;
  image.CreateOptions = BitmapCreateOptions.PreservePixelFormat;
   image.CacheOption = BitmapCacheOption.OnLoad;
      image.UriSource = null;
-        image.StreamSource = mem;
+   image.StreamSource = mem;
      image.EndInit();
       }
  image.Freeze();
@@ -403,13 +436,13 @@ if (imageData == null || imageData.Length == 0) return null;
     internal static class InputPaneInterop
     {
         [ComImport, Guid("75CF2C57-9195-4931-8332-F0B409E916AF")]
-     [InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
-        internal interface IInputPaneInterop
+[InterfaceType(ComInterfaceType.InterfaceIsIUnknown)]
+    internal interface IInputPaneInterop
     {
       void GetForWindow([In] IntPtr appWindow, [In] ref Guid riid, [Out, MarshalAs(UnmanagedType.IUnknown)] out object inputPane);
   }
 
-        public static dynamic? GetForWindow(IntPtr hwnd)
+    public static dynamic? GetForWindow(IntPtr hwnd)
         {
    try
   {
@@ -420,14 +453,14 @@ var inputPaneType = Type.GetTypeFromCLSID(new Guid("4ce576fa-83dc-4F88-951c-9d07
     var inputPaneInterop = Activator.CreateInstance(inputPaneType) as IInputPaneInterop;
      if (inputPaneInterop == null) return null;
 
-    inputPaneInterop.GetForWindow(hwnd, ref inputPaneGuid, out var inputPane);
+ inputPaneInterop.GetForWindow(hwnd, ref inputPaneGuid, out var inputPane);
          return inputPane;
   }
   catch
    {
   return null;
   }
-        }
+  }
 }
 }
 

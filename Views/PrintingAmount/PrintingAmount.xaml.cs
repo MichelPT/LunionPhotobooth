@@ -74,6 +74,13 @@ namespace PhotoboothApp.Views.PrintingAmount
           InitializeComponent();
             _voucherCode = voucherCode;
      
+       // Disable Next button until pricing is loaded
+  if (NextButton != null)
+          {
+  NextButton.IsEnabled = false;
+      NextButton.Opacity = 0.5;
+      }
+     
    // Load pricing from API once
             _ = LoadInitialPricingAsync();
      }
@@ -172,14 +179,22 @@ string apiUrl = $"{API_BASE_URL}/qris?{string.Join("&", queryParams)}";
     
              _pricingLoaded = true;
        
-               Console.WriteLine($"✅ Pricing loaded successfully:");
+             Console.WriteLine($"✅ Pricing loaded successfully:");
   Console.WriteLine($"   Base Price: Rp {_basePrice:N0}");
   Console.WriteLine($"   Additional Print Price: Rp {_additionalPrintPrice:N0}");
-          Console.WriteLine($"   Discount Type: {_discountType ?? "None"}");
+      Console.WriteLine($"   Discount Type: {_discountType ?? "None"}");
       Console.WriteLine($"   Discount Info: {_discountInfo ?? "None"}");
     
-        // Update UI with calculated prices
-         UpdateDisplayWithLocalCalculation();
+  // Update UI with calculated prices
+      UpdateDisplayWithLocalCalculation();
+ 
+      // Enable Next button now that pricing is loaded
+       if (NextButton != null)
+     {
+  NextButton.IsEnabled = true;
+        NextButton.Opacity = 1.0;
+Console.WriteLine("✅ Next button enabled - pricing loaded");
+      }
        return;
          }
   }
@@ -195,9 +210,17 @@ string apiUrl = $"{API_BASE_URL}/qris?{string.Join("&", queryParams)}";
    
             // Fallback: Use default values if API fails
   Console.WriteLine($"⚠️ Using fallback pricing configuration");
-            _pricingLoaded = true;
+ _pricingLoaded = true;
  UpdateDisplayWithLocalCalculation();
-        }
+ 
+      // Enable Next button even with fallback pricing
+     if (NextButton != null)
+  {
+       NextButton.IsEnabled = true;
+   NextButton.Opacity = 1.0;
+     Console.WriteLine("✅ Next button enabled - using fallback pricing");
+  }
+    }
 
         /// <summary>
  /// Calculates the final price based on current quantity and cached pricing

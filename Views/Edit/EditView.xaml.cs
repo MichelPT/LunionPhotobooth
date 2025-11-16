@@ -14,499 +14,571 @@ using System.Windows.Media.Imaging;
 
 namespace PhotoboothApp.Views.Edit
 {
-    // Slot metadata structure
+        // Slot metadata structure matching PhotoSession
     public class SlotMetadata
     {
- public double X { get; set; }
-  public double Y { get; set; }
-        public double Width { get; set; }
-     public double Height { get; set; }
-  public double Rotation { get; set; }
-  public int Index { get; set; }
+  public double X { get; set; }
+        public double Y { get; set; }
+public double Width { get; set; }
+  public double Height { get; set; }
+       public string ShapeType { get; set; } = "Rectangle";
+public double Rotation { get; set; }
+      public int Index { get; set; }
 }
 
-    public class SessionMetadata
-    {
-        public string FramePath { get; set; } = "";
-     public int TemplateWidth { get; set; }
-    public int TemplateHeight { get; set; }
-        public List<SlotMetadata> Slots { get; set; } = new();
-    }
+   public class SessionMetadata {
+   public string FramePath { get; set; } = "";
+public int TemplateWidth { get; set; }
+        public int TemplateHeight { get; set; }
+   public List<SlotMetadata> Slots { get; set; } = new();
+  }
 
     public partial class EditView : Page
     {
         private readonly string _imageFilePath;
-     private readonly string _sessionFolder;
-     private SessionMetadata? _metadata;
-        
-        private BitmapSource? _frameTemplate;
-   private Mat? _compositeWithFrame; // Store the original composite with frame
+        private readonly string _sessionFolder;
+        private SessionMetadata? _metadata;
+  
+     private BitmapSource? _frameTemplate;
         private List<Mat> _originalSlotImages = new();
-     private List<Mat> _filteredSlotImages = new();
+        private List<Mat> _filteredSlotImages = new();
 
         public EditView(string imageFilePath)
-        {
-       InitializeComponent();
-    _imageFilePath = imageFilePath;
-    _sessionFolder = Path.GetDirectoryName(imageFilePath) ?? "";
-  
-         this.Loaded += EditView_Loaded;
-  this.Unloaded += EditView_Unloaded;
-     }
-
-       private void EditView_Loaded(object sender, RoutedEventArgs e)
   {
-      // Always reload session data when page loads
-       // This ensures filters are reset if user navigates back
-       LoadSession();
-       
-      // Subscribe to session timer
-          SessionManager.TimerTick += OnSessionTimerTick;
-     OnSessionTimerTick(SessionManager.GetRemainingTime());
- }
+    InitializeComponent();
+   _imageFilePath = imageFilePath;
+_sessionFolder = Path.GetDirectoryName(imageFilePath) ?? "";
+        
+        this.Loaded += EditView_Loaded;
+            this.Unloaded += EditView_Unloaded;
+      }
 
-        private void LoadSession()
+        private void EditView_Loaded(object sender, RoutedEventArgs e)
         {
-      try
-       {
-      // Clear existing data first (important for page reload)
-  Console.WriteLine("🔄 Loading session...");
-  
-        // Dispose old images if they exist
-      foreach (var mat in _originalSlotImages)
-       {
-    mat?.Dispose();
-   }
-      foreach (var mat in _filteredSlotImages)
-   {
-    mat?.Dispose();
- }
-      _originalSlotImages.Clear();
-   _filteredSlotImages.Clear();
-       _compositeWithFrame?.Dispose();
-          _compositeWithFrame = null;
-  _metadata = null;
-      _frameTemplate = null;
-
-     // Try to load metadata and individual photos
-      string metadataPath = Path.Combine(_sessionFolder, "session_metadata.json");
-       
-        if (File.Exists(metadataPath))
-   {
-      Console.WriteLine("✅ Found session metadata, loading with frame reconstruction");
-LoadFromMetadata(metadataPath);
-      }
-    else
-           {
-   Console.WriteLine("⚠️ No metadata found, loading composite image only");
-      LoadCompositeImage();
-   }
-      }
-    catch (Exception ex)
-    {
-           MessageBox.Show($"Error loading session: {ex.Message}");
-   LoadCompositeImage(); // Fallback to composite
- }
+        // Always reload ORIGINAL photos when page loads
+    // This ensures filters are reset if user navigates back from payment
+   LoadSession();
+     
+  // Subscribe to session timer
+          SessionManager.TimerTick += OnSessionTimerTick;
+            OnSessionTimerTick(SessionManager.GetRemainingTime());
         }
 
- private void LoadFromMetadata(string metadataPath)
-    {
-      string json = File.ReadAllText(metadataPath);
-     _metadata = JsonSerializer.Deserialize<SessionMetadata>(json);
+private void LoadSession()
+        {
+  try
+      {
+   // Clear existing data first
+     Console.WriteLine("🔄 Loading session - resetting to original photos...");
+     Console.WriteLine($"   Session folder: {_sessionFolder}");
+     Console.WriteLine($"   Image file: {Path.GetFileName(_imageFilePath)}");
+     
+   // Dispose old images
+    foreach (var mat in _originalSlotImages) mat?.Dispose();
+  foreach (var mat in _filteredSlotImages) mat?.Dispose();
+     _originalSlotImages.Clear();
+ _filteredSlotImages.Clear();
+ _metadata = null;
+_frameTemplate = null;
 
-   if (_metadata == null) 
-  {
-      LoadCompositeImage();
- return;
+ // Try to load metadata (try hidden file first, then regular)
+    string metadataPath = Path.Combine(_sessionFolder, ".photobooth_metadata.json");
+    if (!File.Exists(metadataPath))
+ {
+ metadataPath = Path.Combine(_sessionFolder, "session_metadata.json");
+         }
+      
+ if (File.Exists(metadataPath))
+   {
+    Console.WriteLine($"✅ Found metadata: {Path.GetFileName(metadataPath)}");
+  LoadFromMetadata(metadataPath);
+        }
+  else
+       {
+     Console.WriteLine($"❌ ERROR: No metadata found in {_sessionFolder}");
+          Console.WriteLine("   Looking for: .photobooth_metadata.json or session_metadata.json");
+            Console.WriteLine("   ⚠️ Filter system will NOT work without metadata!");
+ LoadCompositeOnly();
+   }
+  }
+   catch (Exception ex)
+{
+      Console.WriteLine($"❌ Error loading session: {ex.Message}");
+    Console.WriteLine($"   Stack trace: {ex.StackTrace}");
+      MessageBox.Show($"Error loading session: {ex.Message}");
+  LoadCompositeOnly();
+}
   }
 
-    // Load frame template
- if (File.Exists(_metadata.FramePath))
- {
-       _frameTemplate = new BitmapImage(new Uri(_metadata.FramePath, UriKind.Absolute));
-  Console.WriteLine($"✅ Loaded frame template: {_metadata.FramePath}");
+        private void LoadFromMetadata(string metadataPath)
+        {
+ string json = File.ReadAllText(metadataPath);
+   _metadata = JsonSerializer.Deserialize<SessionMetadata>(json);
+
+      if (_metadata == null)
+      {
+       Console.WriteLine("❌ Failed to deserialize metadata");
+          LoadCompositeOnly();
+      return;
       }
 
-    // Load individual slot images (support both JPG and PNG)
-          var photoFiles = Directory.GetFiles(_sessionFolder, "photo_*.*")
-            .Where(f => f.EndsWith(".jpg", StringComparison.OrdinalIgnoreCase) || 
-        f.EndsWith(".png", StringComparison.OrdinalIgnoreCase))
-    .OrderBy(f => f)
-        .ToList();
+    Console.WriteLine($"✅ Metadata loaded:");
+   Console.WriteLine($"   Frame path: {_metadata.FramePath}");
+        Console.WriteLine($"   Template size: {_metadata.TemplateWidth}x{_metadata.TemplateHeight}");
+        Console.WriteLine($"   Slots count: {_metadata.Slots.Count}");
 
-Console.WriteLine($"📸 Found {photoFiles.Count} slot photos");
-
-     foreach (var photoFile in photoFiles)
-       {
-var mat = Cv2.ImRead(photoFile, ImreadModes.Unchanged);
-    _originalSlotImages.Add(mat);
-            _filteredSlotImages.Add(mat.Clone());
-     Console.WriteLine($"  ✅ Loaded: {Path.GetFileName(photoFile)}");
-        }
-
-   RenderCompositeFromSlots();
+       // Load frame template
+    if (File.Exists(_metadata.FramePath))
+   {
+      _frameTemplate = new BitmapImage(new Uri(_metadata.FramePath, UriKind.Absolute));
+  Console.WriteLine($"✅ Loaded frame template: {Path.GetFileName(_metadata.FramePath)}");
+  Console.WriteLine($"   Frame size: {_frameTemplate.PixelWidth}x{_frameTemplate.PixelHeight}");
 }
+    else
+    {
+        Console.WriteLine($"❌ Frame template not found: {_metadata.FramePath}");
+    }
 
-        private void LoadCompositeImage()
-        {
-      // Fallback: load the final composite image
-  if (File.Exists(_imageFilePath))
- {
-      var mat = Cv2.ImRead(_imageFilePath, ImreadModes.Color);
-      _originalSlotImages.Add(mat);
-      _filteredSlotImages.Add(mat.Clone());
-    
-       FinalPhotoImage.Source = mat.ToBitmapSource();
-  Console.WriteLine("✅ Loaded composite image (no frame reconstruction available)");
+// Load ORIGINAL individual slot photos (photo_*.jpg)
+// These are the uncropped originals that filters will be applied to
+    var photoFiles = Directory.GetFiles(_sessionFolder, "photo_*.jpg")
+      .Where(f => !f.Contains("_original") && !f.Contains("_filtered")) // Skip backups
+  .OrderBy(f => f)
+       .ToList();
+
+    Console.WriteLine($"📸 Found {photoFiles.Count} slot photos");
+
+foreach (var photoFile in photoFiles)
+    {
+     var mat = Cv2.ImRead(photoFile, ImreadModes.Color);
+  if (mat.Empty())
+    {
+       Console.WriteLine($"  ❌ Failed to load: {Path.GetFileName(photoFile)}");
+     continue;
       }
+     _originalSlotImages.Add(mat);
+     _filteredSlotImages.Add(mat.Clone());
+    Console.WriteLine($"  ✅ Loaded: {Path.GetFileName(photoFile)} ({mat.Width}x{mat.Height})");
+          }
+
+    Console.WriteLine($"Total loaded: {_originalSlotImages.Count} images");
+
+     // Render composite with frame
+ RenderCompositeFromSlots();
         }
-     private void RenderCompositeFromSlots()
+
+        private void LoadCompositeOnly()
         {
+    // Fallback: just show the final composite
+    if (File.Exists(_imageFilePath))
+    {
+      var mat = Cv2.ImRead(_imageFilePath, ImreadModes.Color);
+     _originalSlotImages.Add(mat);
+        _filteredSlotImages.Add(mat.Clone());
+       
+  FinalPhotoImage.Source = mat.ToBitmapSource();
+            Console.WriteLine("✅ Loaded composite image (no filter support)");
+            }
+        }
+
+        private void RenderCompositeFromSlots()
+{
    if (_metadata == null || _frameTemplate == null)
-          {
-        return;
-      }
+{
+    Console.WriteLine("❌ Cannot render composite:");
+        if (_metadata == null) Console.WriteLine("   - Metadata is NULL");
+     if (_frameTemplate == null) Console.WriteLine("   - Frame template is NULL");
+ return;
+ }
 
-     int width = _metadata.TemplateWidth;
-        int height = _metadata.TemplateHeight;
+     if (_filteredSlotImages.Count == 0)
+      {
+     Console.WriteLine("❌ Cannot render composite: No filtered images");
+       return;
+        }
 
-   var drawingVisual = new DrawingVisual();
-   using (var drawingContext = drawingVisual.RenderOpen())
-       {
-   // Draw each filtered slot image
- for (int i = 0; i < _filteredSlotImages.Count && i < _metadata.Slots.Count; i++)
-         {
-     var slot = _metadata.Slots[i];
-        var slotImage = _filteredSlotImages[i].ToBitmapSource();
+    Console.WriteLine($"🎨 Rendering composite:");
+      Console.WriteLine($"   Template size: {_metadata.TemplateWidth}x{_metadata.TemplateHeight}");
+        Console.WriteLine($"   Filtered images: {_filteredSlotImages.Count}");
+     Console.WriteLine($"   Metadata slots: {_metadata.Slots.Count}");
+
+         int width = _metadata.TemplateWidth;
+int height = _metadata.TemplateHeight;
+
+ var drawingVisual = new DrawingVisual();
+    using (var drawingContext = drawingVisual.RenderOpen())
+     {
+        // Draw each FILTERED slot image
+  for (int i = 0; i < _filteredSlotImages.Count && i < _metadata.Slots.Count; i++)
+        {
+        var slot = _metadata.Slots[i];
+       Console.WriteLine($"   Rendering slot {i + 1}: pos=({slot.X}, {slot.Y}) size={slot.Width}x{slot.Height}");
+       
+         // Process FILTERED image for slot (crop to aspect ratio + apply shape mask)
+ var processedImage = ProcessImageForSlot(_filteredSlotImages[i], slot);
+    var maskedImage = ApplyShapeMask(processedImage, slot);
+ var bitmapSource = maskedImage.ToBitmapSource();
 
        var rect = new System.Windows.Rect(slot.X, slot.Y, slot.Width, slot.Height);
 
-            if (slot.Rotation != 0)
-     {
-      drawingContext.PushTransform(new RotateTransform(slot.Rotation,
-    slot.X + slot.Width / 2,
-         slot.Y + slot.Height / 2));
-        }
-
-    drawingContext.DrawImage(slotImage, rect);
-
         if (slot.Rotation != 0)
-     {
-       drawingContext.Pop();
-  }
-       }
-
-      // Draw frame template on top
-    drawingContext.DrawImage(_frameTemplate, new System.Windows.Rect(0, 0, width, height));
-       }
-
-var renderTarget = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
-   renderTarget.Render(drawingVisual);
-       renderTarget.Freeze();
-
-    FinalPhotoImage.Source = renderTarget;
-        }
-
-  private void ApplyFilter(Func<Mat, Mat>? filterFunc)
-     {
-   if (_originalSlotImages.Count == 0) return;
-
-      // Clear current filtered images
-foreach (var mat in _filteredSlotImages)
-       {
-mat?.Dispose();
-    }
-  _filteredSlotImages.Clear();
-
-  if (filterFunc == null)
-   {
-    // Reset: clone original images
- foreach (var original in _originalSlotImages)
-     {
-_filteredSlotImages.Add(original.Clone());
-           }
-  }
-  else
-{
-    // Apply filter to each slot image
-    foreach (var original in _originalSlotImages)
-          {
-      // Handle RGBA images
- if (original.Channels() == 4)
-  {
-  var channels = Cv2.Split(original);
-     var alphaChannel = channels[3];
-
-  // Create BGR from first 3 channels
-     var bgrImage = new Mat();
-    Cv2.Merge(new[] { channels[0], channels[1], channels[2] }, bgrImage);
-
-  // Apply filter
-   var filtered = filterFunc(bgrImage);
-
-   // Add alpha back
- var filteredChannels = Cv2.Split(filtered);
-var result = new Mat();
-    Cv2.Merge(new[] { filteredChannels[0], filteredChannels[1], filteredChannels[2], alphaChannel }, result);
-
-       _filteredSlotImages.Add(result);
-
-    // Cleanup
-               bgrImage.Dispose();
-  filtered.Dispose();
-         foreach (var ch in channels) ch.Dispose();
-    foreach (var ch in filteredChannels) ch.Dispose();
-     }
-        else
- {
-        _filteredSlotImages.Add(filterFunc(original));
-  }
-       }
-   }
-
-      // Re-render the composite with frame
-      if (_metadata != null && _frameTemplate != null)
-   {
- RenderCompositeFromSlots();
-      }
- else
-   {
-         // No metadata - just show the filtered composite
-  if (_filteredSlotImages.Count > 0)
-     {
-    FinalPhotoImage.Source = _filteredSlotImages[0].ToBitmapSource();
-  }
-    }
+      {
+   drawingContext.PushTransform(new RotateTransform(slot.Rotation,
+    slot.X + slot.Width / 2,
+slot.Y + slot.Height / 2));
  }
 
-        private void GrayscaleButton_Click(object sender, RoutedEventArgs e)
-        {
-ApplyFilter(img =>
- {
-           var gray = img.CvtColor(ColorConversionCodes.BGR2GRAY);
-      return gray.CvtColor(ColorConversionCodes.GRAY2BGR);
-   });
-  }
+    drawingContext.DrawImage(bitmapSource, rect);
 
- private void ResetButton_Click(object sender, RoutedEventArgs e)
-        {
-     ApplyFilter(null);
-        }
+        if (slot.Rotation != 0)
+    {
+ drawingContext.Pop();
+     }
 
-        private void ColdFilterButton_Click(object sender, RoutedEventArgs e)
-        {
-  ApplyFilter(ApplyColdEffect);
+  processedImage.Dispose();
+          maskedImage.Dispose();
    }
 
-        private void WarmFilterButton_Click(object sender, RoutedEventArgs e)
+ // Draw frame template on top (frame is NOT filtered)
+        Console.WriteLine($"   Drawing frame template on top");
+   drawingContext.DrawImage(_frameTemplate, new System.Windows.Rect(0, 0, width, height));
+     }
+
+        var renderTarget = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+    renderTarget.Render(drawingVisual);
+     renderTarget.Freeze();
+
+          FinalPhotoImage.Source = renderTarget;
+   Console.WriteLine($"✅ Composite rendered and displayed! UI should update now.");
+        }
+
+        private Mat ProcessImageForSlot(Mat source, SlotMetadata slot)
+        {
+            // Crop to slot aspect ratio
+            double slotAspectRatio = slot.Width / slot.Height;
+        return CropToAspectRatio(source, slotAspectRatio);
+        }
+
+        private Mat CropToAspectRatio(Mat source, double targetAspectRatio)
+        {
+        double sourceAspectRatio = (double)source.Width / source.Height;
+
+ int cropX = 0, cropY = 0, cropWidth = source.Width, cropHeight = source.Height;
+
+      if (sourceAspectRatio > targetAspectRatio)
+   {
+    cropWidth = (int)(source.Height * targetAspectRatio);
+       cropX = (source.Width - cropWidth) / 2;
+            }
+            else if (sourceAspectRatio < targetAspectRatio)
+          {
+   cropHeight = (int)(source.Width / targetAspectRatio);
+         cropY = (source.Height - cropHeight) / 2;
+    }
+
+            cropX = Math.Max(0, Math.Min(cropX, source.Width - 1));
+    cropY = Math.Max(0, Math.Min(cropY, source.Height - 1));
+          cropWidth = Math.Min(cropWidth, source.Width - cropX);
+        cropHeight = Math.Min(cropHeight, source.Height - cropY);
+
+   var roi = new OpenCvSharp.Rect(cropX, cropY, cropWidth, cropHeight);
+     return new Mat(source, roi).Clone();
+        }
+
+        private Mat ApplyShapeMask(Mat source, SlotMetadata slot)
+    {
+     // Create mask based on shape type
+  Mat mask = Mat.Zeros(source.Rows, source.Cols, MatType.CV_8UC1);
+
+         switch (slot.ShapeType.ToLower())
+            {
+             case "circle":
+ ApplyCircleMask(mask);
+  break;
+  case "ellipse":
+             case "oval":
+      ApplyEllipseMask(mask, slot.Rotation);
+     break;
+        default:
+// Rectangle or unknown - fill entire mask
+         mask.SetTo(Scalar.White);
+  break;
+     }
+
+ Mat result = new Mat();
+            source.CopyTo(result, mask);
+
+         // Add alpha channel
+     Mat[] channels = result.Split();
+    Mat[] rgbaChannels;
+
+   if (channels.Length == 3)
+         {
+                rgbaChannels = new Mat[] { channels[0], channels[1], channels[2], mask };
+                Cv2.Merge(rgbaChannels, result);
+            }
+
+     mask.Dispose();
+        foreach (var ch in channels) ch.Dispose();
+
+return result;
+}
+
+        private void ApplyCircleMask(Mat mask)
+   {
+            int centerX = mask.Width / 2;
+            int centerY = mask.Height / 2;
+            int radius = (int)(Math.Min(mask.Width, mask.Height) / 2);
+            Cv2.Circle(mask, new OpenCvSharp.Point(centerX, centerY), radius, Scalar.White, -1);
+        }
+
+   private void ApplyEllipseMask(Mat mask, double rotation)
+{
+            int centerX = mask.Width / 2;
+    int centerY = mask.Height / 2;
+   int radiusX = mask.Width / 2;
+     int radiusY = mask.Height / 2;
+          Cv2.Ellipse(mask, new OpenCvSharp.Point(centerX, centerY),
+                new OpenCvSharp.Size(radiusX, radiusY),
+      rotation, 0, 360, Scalar.White, -1);
+        }
+
+        private void ApplyFilter(Func<Mat, Mat>? filterFunc)
+        {
+            if (_originalSlotImages.Count == 0)
+            {
+   Console.WriteLine("❌ No original images to apply filter to");
+     return;
+            }
+
+   Console.WriteLine($"🎨 Applying filter to {_originalSlotImages.Count} INDIVIDUAL slot images...");
+
+        // Dispose current filtered images
+     foreach (var mat in _filteredSlotImages) mat?.Dispose();
+         _filteredSlotImages.Clear();
+
+    if (filterFunc == null)
  {
-          ApplyFilter(ApplyWarmEffect);
+        // Reset: clone ORIGINAL images (no filter)
+ Console.WriteLine("  ↺ Resetting to original unfiltered images");
+  foreach (var original in _originalSlotImages)
+     {
+   _filteredSlotImages.Add(original.Clone());
+   }
+         }
+else
+      {
+// Apply filter to each ORIGINAL slot image (not previously filtered)
+     for (int i = 0; i < _originalSlotImages.Count; i++)
+   {
+  var original = _originalSlotImages[i];
+ Console.WriteLine($"  Processing slot {i + 1}: {original.Width}x{original.Height}");
+   var filtered = filterFunc(original); // Apply filter to ORIGINAL
+Console.WriteLine($"  Filtered slot {i + 1}: {filtered.Width}x{filtered.Height}");
+   _filteredSlotImages.Add(filtered);
+       }
+        Console.WriteLine($"  ✅ All {_filteredSlotImages.Count} slots filtered");
+}
+
+        // Re-render the composite with FILTERED slots + UNFILTERED frame
+        Console.WriteLine("  Calling RenderCompositeFromSlots()...");
+   RenderCompositeFromSlots();
+      Console.WriteLine("  Filter application complete!");
+    }
+
+        private void GrayscaleButton_Click(object sender, RoutedEventArgs e)
+   {
+   Console.WriteLine("🎨 Applying Grayscale filter");
+     ApplyFilter(img =>
+            {
+       var gray = img.CvtColor(ColorConversionCodes.BGR2GRAY);
+                return gray.CvtColor(ColorConversionCodes.GRAY2BGR);
+    });
+        }
+
+        private void ResetButton_Click(object sender, RoutedEventArgs e)
+        {
+     Console.WriteLine("↺ Resetting filters");
+     ApplyFilter(null);
+    }
+
+        private void ColdFilterButton_Click(object sender, RoutedEventArgs e)
+      {
+         Console.WriteLine("🎨 Applying Cold filter");
+            ApplyFilter(ApplyColdEffect);
+        }
+
+     private void WarmFilterButton_Click(object sender, RoutedEventArgs e)
+        {
+            Console.WriteLine("🎨 Applying Warm filter");
+       ApplyFilter(ApplyWarmEffect);
         }
 
         private Mat ApplyColdEffect(Mat input)
-    {
-       Mat result = input.Clone();
-        Mat[] channels = Cv2.Split(result);
+{
+    Mat result = input.Clone();
+      Mat[] channels = Cv2.Split(result);
 
-       // Increase Blue
-  channels[0] = channels[0] * 1.15;
-       Cv2.Threshold(channels[0], channels[0], 255, 255, ThresholdTypes.Trunc);
+            // Increase Blue
+   channels[0] = channels[0] * 1.15;
+            Cv2.Threshold(channels[0], channels[0], 255, 255, ThresholdTypes.Trunc);
 
-      // Reduce Red
-        channels[2] = channels[2] * 0.85;
+         // Reduce Red
+            channels[2] = channels[2] * 0.85;
 
             Cv2.Merge(channels, result);
-        foreach (var ch in channels) ch.Dispose();
-return result;
+            foreach (var ch in channels) ch.Dispose();
+ return result;
         }
 
-     private Mat ApplyWarmEffect(Mat input)
-    {
-          Mat result = input.Clone();
-     Mat[] channels = Cv2.Split(result);
+        private Mat ApplyWarmEffect(Mat input)
+        {
+ Mat result = input.Clone();
+            Mat[] channels = Cv2.Split(result);
 
- // Increase Red
-      channels[2] = channels[2] * 1.15;
-        Cv2.Threshold(channels[2], channels[2], 255, 255, ThresholdTypes.Trunc);
+   // Increase Red
+            channels[2] = channels[2] * 1.15;
+            Cv2.Threshold(channels[2], channels[2], 255, 255, ThresholdTypes.Trunc);
 
-          // Increase Green
-  channels[1] = channels[1] * 1.05;
-      Cv2.Threshold(channels[1], channels[1], 255, 255, ThresholdTypes.Trunc);
+            // Increase Green slightly
+        channels[1] = channels[1] * 1.05;
+    Cv2.Threshold(channels[1], channels[1], 255, 255, ThresholdTypes.Trunc);
 
-    // Reduce Blue
-        channels[0] = channels[0] * 0.85;
+            // Reduce Blue
+            channels[0] = channels[0] * 0.85;
 
- Cv2.Merge(channels, result);
-    foreach (var ch in channels) ch.Dispose();
-  return result;
-        }
+     Cv2.Merge(channels, result);
+            foreach (var ch in channels) ch.Dispose();
+            return result;
+      }
 
         private void ContinueButton_Click(object sender, RoutedEventArgs e)
-    {
- string finalPathToPass = _imageFilePath;
-
-  try
-    {
-      if (_metadata != null && _frameTemplate != null && _filteredSlotImages.Count > 0)
-      {
- // Save the filtered composite with frame
-          SaveFilteredCompositeWithFrame();
-  Console.WriteLine("✅ Saved filtered composite with frame");
-       }
-            else if (_filteredSlotImages.Count > 0)
-         {
-     // Save the filtered composite without frame reconstruction
-        SaveFilteredCompositeSimple();
-   Console.WriteLine("✅ Saved filtered composite (no frame)");
+        {
+try
+            {
+     // Save the filtered composite with frame
+        SaveFilteredComposite();
+         Console.WriteLine("✅ Saved filtered composite with frame");
+             
+       // Small delay to ensure file is fully written to disk
+        System.Threading.Thread.Sleep(100);
      }
-
-     finalPathToPass = _imageFilePath;
+  catch (Exception ex)
+            {
+         MessageBox.Show($"Failed to save filter changes: {ex.Message}");
+    return;
        }
- catch (Exception ex)
-    {
-   MessageBox.Show($"Failed to save filter changes: {ex.Message}");
-   return;
-   }
 
-         if (NavigationService != null)
-     {
-    NavigationService.Navigate(new SendAndPrintView(finalPathToPass));
-   }
-  }
-
-    private void SaveFilteredCompositeWithFrame()
+            if (NavigationService != null)
  {
-if (_metadata == null || _frameTemplate == null) return;
+    NavigationService.Navigate(new SendAndPrintView(_imageFilePath));
+        }
+   }
 
-   int width = _metadata.TemplateWidth;
-int height = _metadata.TemplateHeight;
+        private void SaveFilteredComposite()
+        {
+      if (_metadata == null || _frameTemplate == null)
+      {
+           // No metadata, just save the filtered image if we have one
+              if (_filteredSlotImages.Count > 0)
+   {
+  var encoder = new JpegBitmapEncoder { QualityLevel = 95 };
+  var bitmapSource = _filteredSlotImages[0].ToBitmapSource();
+        encoder.Frames.Add(BitmapFrame.Create(bitmapSource));
 
-   var drawingVisual = new DrawingVisual();
-  using (var drawingContext = drawingVisual.RenderOpen())
-  {
-   // Draw each filtered slot image
-      for (int i = 0; i < _filteredSlotImages.Count && i < _metadata.Slots.Count; i++)
+     using (var fileStream = new FileStream(_imageFilePath, FileMode.Create, FileAccess.Write, FileShare.None))
     {
- var slot = _metadata.Slots[i];
-    var slotImage = _filteredSlotImages[i].ToBitmapSource();
+             encoder.Save(fileStream);
+          fileStream.Flush();  // ✅ Ensure data is written
+                }
+       
+        Console.WriteLine($"💾 Saved filtered composite (no frame): {Path.GetFileName(_imageFilePath)}");
+   }
+ return;
+}
+
+// Render and save the filtered composite with frame
+        int width = _metadata.TemplateWidth;
+      int height = _metadata.TemplateHeight;
+
+            var drawingVisual = new DrawingVisual();
+  using (var drawingContext = drawingVisual.RenderOpen())
+      {
+    // Draw each filtered slot image
+   for (int i = 0; i < _filteredSlotImages.Count && i < _metadata.Slots.Count; i++)
+  {
+            var slot = _metadata.Slots[i];
+  
+         var processedImage = ProcessImageForSlot(_filteredSlotImages[i], slot);
+     var maskedImage = ApplyShapeMask(processedImage, slot);
+     var bitmapSource = maskedImage.ToBitmapSource();
 
        var rect = new System.Windows.Rect(slot.X, slot.Y, slot.Width, slot.Height);
 
-  if (slot.Rotation != 0)
-   {
-   drawingContext.PushTransform(new RotateTransform(slot.Rotation,
-     slot.X + slot.Width / 2,
+              if (slot.Rotation != 0)
+        {
+             drawingContext.PushTransform(new RotateTransform(slot.Rotation,
+        slot.X + slot.Width / 2,
    slot.Y + slot.Height / 2));
     }
 
-    drawingContext.DrawImage(slotImage, rect);
+     drawingContext.DrawImage(bitmapSource, rect);
 
-   if (slot.Rotation != 0)
-  {
-drawingContext.Pop();
- }
-     }
+      if (slot.Rotation != 0)
+     {
+  drawingContext.Pop();
+         }
+
+     processedImage.Dispose();
+       maskedImage.Dispose();
+           }
 
    // Draw frame on top
-       drawingContext.DrawImage(_frameTemplate, new System.Windows.Rect(0, 0, width, height));
-    }
+         drawingContext.DrawImage(_frameTemplate, new System.Windows.Rect(0, 0, width, height));
+}
 
-     var renderTarget = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
+            var renderTarget = new RenderTargetBitmap(width, height, 96, 96, PixelFormats.Pbgra32);
     renderTarget.Render(drawingVisual);
+ renderTarget.Freeze();
 
-      // Save as JPG with high quality
-      var encoder = new JpegBitmapEncoder { QualityLevel = 95 };
- encoder.Frames.Add(BitmapFrame.Create(renderTarget));
+    // Save as JPG with explicit flush
+      var encoder2 = new JpegBitmapEncoder { QualityLevel = 95 };
+            encoder2.Frames.Add(BitmapFrame.Create(renderTarget));
 
-using (var fileStream = new FileStream(_imageFilePath, FileMode.Create))
- {
-   encoder.Save(fileStream);
-        }
-
-   // ✅ IMPORTANT: Also save the filtered individual slot photos
-        // This ensures when user comes back, they see the filtered versions
-        SaveFilteredSlotPhotos();
-        
-      Console.WriteLine("✅ Saved filtered composite and individual slot photos");
-}
-
-  private void SaveFilteredSlotPhotos()
-        {
-     // Save each filtered slot image back to photo_*.jpg
-       for (int i = 0; i < _filteredSlotImages.Count; i++)
-       {
- string photoPath = Path.Combine(_sessionFolder, $"photo_{i + 1}.jpg");
-      
-        try
-       {
-       // Save as JPG with high quality
-       var encoder = new JpegBitmapEncoder { QualityLevel = 95 };
-var bitmapSource = _filteredSlotImages[i].ToBitmapSource();
-    encoder.Frames.Add(BitmapFrame.Create(bitmapSource));
-
-   using (var fileStream = new FileStream(photoPath, FileMode.Create))
-    {
- encoder.Save(fileStream);
- }
+  using (var fileStream = new FileStream(_imageFilePath, FileMode.Create, FileAccess.Write, FileShare.None))
+         {
+    encoder2.Save(fileStream);
+         fileStream.Flush();  // ✅ Ensure data is written to disk
+      }
        
-     Console.WriteLine($"  ✅ Saved filtered slot photo: {Path.GetFileName(photoPath)}");
-    }
-     catch (Exception ex)
-{
-      Console.WriteLine($"  ⚠️ Failed to save slot photo {i + 1}: {ex.Message}");
-  }
-  }
- }
-
-  private void SaveFilteredCompositeSimple()
-   {
-   // Save the filtered composite image without frame reconstruction
-    if (_filteredSlotImages.Count > 0)
-  {
-    // Save as JPG with high quality
- var encoder = new JpegBitmapEncoder { QualityLevel = 95 };
-   var bitmapSource = _filteredSlotImages[0].ToBitmapSource();
-     encoder.Frames.Add(BitmapFrame.Create(bitmapSource));
-
-   using (var fileStream = new FileStream(_imageFilePath, FileMode.Create))
-  {
-      encoder.Save(fileStream);
-     }
- }
+      Console.WriteLine($"💾 Saved filtered composite with frame: {Path.GetFileName(_imageFilePath)}");
+        Console.WriteLine($"   Size: {width}x{height}");
+        Console.WriteLine($"   Slots processed: {_filteredSlotImages.Count}");
         }
 
-     private void EditView_Unloaded(object sender, RoutedEventArgs e)
- {
-// Dispose OpenCV resources
-      _compositeWithFrame?.Dispose();
-   
- foreach (var mat in _originalSlotImages)
-    {
-  mat?.Dispose();
-    }
-   
-    foreach (var mat in _filteredSlotImages)
+        private void EditView_Unloaded(object sender, RoutedEventArgs e)
   {
-    mat?.Dispose();
-  }
+     // Dispose OpenCV resources
+    foreach (var mat in _originalSlotImages) mat?.Dispose();
+            foreach (var mat in _filteredSlotImages) mat?.Dispose();
 
-  _originalSlotImages.Clear();
+   _originalSlotImages.Clear();
     _filteredSlotImages.Clear();
-       
- // Unsubscribe from session timer
-    SessionManager.TimerTick -= OnSessionTimerTick;
-  }
+      
+          // Unsubscribe from session timer
+ SessionManager.TimerTick -= OnSessionTimerTick;
+        }
 
-   private void OnSessionTimerTick(TimeSpan remainingTime)
-{
-  Dispatcher.Invoke(() =>
+     private void OnSessionTimerTick(TimeSpan remainingTime)
     {
-  if (SessionTimerText != null)
- {
-SessionTimerText.Text = remainingTime.ToString(@"mm\:ss");
-   }
-});
-}
+            Dispatcher.Invoke(() =>
+            {
+    if (SessionTimerText != null)
+      {
+              SessionTimerText.Text = remainingTime.ToString(@"mm\:ss");
+     }
+            });
+  }
     }
 }
 

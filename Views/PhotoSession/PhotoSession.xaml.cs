@@ -777,13 +777,15 @@ int templateWidth = _selectedFrame.TemplatePath.PixelWidth;
     try
   {
      string finalPhotoPath = Path.Combine(sessionFolder, "final_with_frame.jpg");
-       SaveBitmapSourceAsJpg(finalImage, finalPhotoPath, 95); // High quality JPG
+   SaveBitmapSourceAsJpg(finalImage, finalPhotoPath, 95); // High quality JPG
 
    SaveIndividualPhotos(sessionFolder, templateWidth, templateHeight);
  CreateVideoFromPhotos(sessionFolder, templateWidth, templateHeight);
 
-  // Metadata removed - not needed for user output
-      Console.WriteLine($"✅ All files saved successfully to: {sessionFolder}");
+  // Save internal metadata (hidden file, needed for filter system)
+     SaveInternalMetadata(sessionFolder, templateWidth, templateHeight);
+
+ Console.WriteLine($"✅ All files saved successfully to: {sessionFolder}");
 
  return finalPhotoPath;
    }
@@ -791,7 +793,7 @@ int templateWidth = _selectedFrame.TemplatePath.PixelWidth;
   {
    MessageBox.Show($"Error saving photos: {ex.Message}", "Error", MessageBoxButton.OK, MessageBoxImage.Error);
   return null;
-          }
+      }
 });
     }
 
@@ -1021,6 +1023,54 @@ private void SaveBitmapSourceAsPng(BitmapSource bitmapSource, string filePath)
     {
   encoder.Save(fileStream);
    }
+}
+
+    private void SaveInternalMetadata(string folderPath, int templateWidth, int templateHeight)
+ {
+ try
+{
+var metadata = new
+ {
+          FramePath = _selectedFrame.TemplatePath?.UriSource?.LocalPath ?? "",
+      TemplateWidth = templateWidth,
+       TemplateHeight = templateHeight,
+   Slots = PhotoSlots.Where(s => s.IsFilled).Select(s => new
+       {
+    X = s.OriginalX,
+       Y = s.OriginalY,
+     Width = s.OriginalWidth,
+          Height = s.OriginalHeight,
+       ShapeType = s.ShapeType,
+     Rotation = s.Rotation,
+       Index = s.SlotIndex
+            }).ToList()
+  };
+
+        // Save to hidden file (starts with dot, hidden from users in file listings)
+          string metadataPath = Path.Combine(folderPath, ".photobooth_metadata.json");
+       string json = JsonSerializer.Serialize(metadata, new JsonSerializerOptions { WriteIndented = true });
+        File.WriteAllText(metadataPath, json);
+    
+      // Set file as hidden
+        try
+     {
+          File.SetAttributes(metadataPath, FileAttributes.Hidden);
+         }
+     catch
+    {
+       // Ignore if can't set hidden attribute (not critical)
+     }
+
+    Console.WriteLine($"💾 Saved internal metadata (hidden): {Path.GetFileName(metadataPath)}");
+        Console.WriteLine($"   Frame: {metadata.FramePath}");
+      Console.WriteLine($"   Template size: {templateWidth}x{templateHeight}");
+   Console.WriteLine($"   Slots: {metadata.Slots.Count}");
    }
-    }
+  catch (Exception ex)
+    {
+    Console.WriteLine($"⚠️ Failed to save internal metadata: {ex.Message}");
+       // Non-critical - filters won't work but app continues
+        }
+      }
+  }
 }
