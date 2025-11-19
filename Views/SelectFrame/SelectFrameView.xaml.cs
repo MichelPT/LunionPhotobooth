@@ -335,17 +335,16 @@ namespace PhotoboothApp.Views.SelectFrame
             {
                 SelectedCategory = category;
             }
+          
+            e.Handled = true; // ✅ Prevent event bubbling
         }
 
-        // Add touch support for category buttons
+        // ✅ Touch event handler for category buttons
         private void CategoryButton_TouchDown(object sender, TouchEventArgs e)
-        {
-            if (sender is Button button && button.Tag is string category)
-            {
-                SelectedCategory = category;
-                e.Handled = true; // Prevent mouse event from also firing
-            }
-        }
+     {
+          CategoryButton_Click(sender, e); // Reuse click logic
+      e.Handled = true; // Prevent double-firing
+ }
 
         private void Frame_MouseDown(object sender, MouseButtonEventArgs e)
         {
@@ -359,42 +358,57 @@ namespace PhotoboothApp.Views.SelectFrame
                 clickedFrame.IsSelected = true;
                 _selectedFrame = clickedFrame;
                 SelectButtonVisibility = Visibility.Visible;
-            }
-        }
+    
+   e.Handled = true; // ✅ Prevent event bubbling
+   }
+  }
 
-        // Add touch support for frame selection
-        private void Frame_TouchDown(object sender, TouchEventArgs e)
-        {
-            if ((sender as FrameworkElement)?.DataContext is FrameModel clickedFrame)
+        // ✅ Touch event handler for frame selection
+     private void Frame_TouchDown(object sender, TouchEventArgs e)
+  {
+    if ((sender as FrameworkElement)?.DataContext is FrameModel clickedFrame)
             {
-                foreach (var frame in _allFrames)
-                {
-                    frame.IsSelected = false;
-                }
+    foreach (var frame in _allFrames)
+            {
+     frame.IsSelected = false;
+       }
 
-                clickedFrame.IsSelected = true;
-                _selectedFrame = clickedFrame;
-                SelectButtonVisibility = Visibility.Visible;
-                e.Handled = true; // Prevent bubbling
-            }
-        }
+clickedFrame.IsSelected = true;
+    _selectedFrame = clickedFrame;
+  SelectButtonVisibility = Visibility.Visible;
+         }
+    
+   e.Handled = true; // Prevent double-firing
+ }
 
         private void SelectButton_Click(object sender, RoutedEventArgs e)
-        {
-            if (_selectedFrame != null && NavigationService != null)
-            {
-                NavigationService.Navigate(new PhotoSessionView(_selectedFrame));
-            }
+      {
+      if (_selectedFrame != null && NavigationService != null)
+    {
+    // ✅ Store selected frame information in SessionManager
+         SessionManager.SelectedFrameName = Path.GetFileNameWithoutExtension(_selectedFrame.ImageFilePath);
+       SessionManager.SelectedFrameCategory = _selectedFrame.Category;
+  SessionManager.SelectedFramePath = _selectedFrame.ImageFilePath;
+       
+         // Add frame to frames used list
+    var framesUsed = new List<string>();
+       if (!string.IsNullOrEmpty(_selectedFrame.ImageFilePath))
+       {
+       framesUsed.Add(Path.GetFileNameWithoutExtension(_selectedFrame.ImageFilePath));
+      }
+          SessionManager.FramesUsed = framesUsed;
+
+       NavigationService.Navigate(new PhotoSessionView(_selectedFrame));
+     }
+       
+  e.Handled = true; // ✅ Prevent event bubbling
         }
 
-        // Add touch support for select button
-        private void SelectButton_TouchDown(object sender, TouchEventArgs e)
+        // ✅ Touch event handler for select button
+   private void SelectButton_TouchDown(object sender, TouchEventArgs e)
         {
-            if (_selectedFrame != null && NavigationService != null)
-            {
-                NavigationService.Navigate(new PhotoSessionView(_selectedFrame));
-                e.Handled = true; // Prevent mouse event from also firing
-            }
+    SelectButton_Click(sender, e); // Reuse click logic
+      e.Handled = true; // Prevent double-firing
         }
 
         private void FrameScrollViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)

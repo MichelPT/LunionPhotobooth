@@ -49,7 +49,8 @@
             <StackPanel Grid.Row="3" Orientation="Vertical" HorizontalAlignment="Center">
                 <Button Name="StartButton"
                         Style="{StaticResource NoHoverButtonStyle}"
-                        Click="StartButton_Click">
+                        Click="StartButton_Click"
+                        PreviewTouchDown="StartButton_TouchDown">
                     <Image Source="/Assets/IdleScreen/StartButton.png"
                            MaxHeight="100" Stretch="Uniform"/>
                 </Button>
@@ -57,7 +58,8 @@
                 <Button Name="UseVoucherButton"
                         Style="{StaticResource NoHoverButtonStyle}"
                         Margin="0,20,0,0"
-                        Click="UseVoucherButton_Click">
+                        Click="UseVoucherButton_Click"
+                        PreviewTouchDown="UseVoucherButton_TouchDown">
                     <Image Source="/Assets/IdleScreen/UseVoucherButton.png"
                            MaxHeight="100" Stretch="Uniform"/>
                 </Button>

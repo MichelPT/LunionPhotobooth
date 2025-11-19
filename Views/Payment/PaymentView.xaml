@@ -18,14 +18,59 @@
 
             <!-- The main card for this screen -->
             <Image Source="/Assets/Payment/ScanToPayCard.png"
-                   MaxWidth="700"
+                   MaxWidth="750"
                    Stretch="Uniform" Margin="0,80,0,0" />
 
             <!-- This StackPanel centers the QR code and price text vertically inside the card -->
-            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,250,0,0">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,180,0,0">
 
-                <!-- The QR Code Box -->
-                <Border Background="White" CornerRadius="10">
+                <!-- Loading Indicator (shown while generating QR code) -->
+                <StackPanel x:Name="QrLoadingIndicator"
+                            HorizontalAlignment="Center"
+                            VerticalAlignment="Center"
+                            Visibility="Visible">
+                    <!-- Circular Progress Indicator -->
+                    <Grid Width="200" Height="200" Margin="0,0,0,20">
+                        <Ellipse Stroke="#FFAF3925" StrokeThickness="6" Opacity="0.3"/>
+                        <Ellipse x:Name="QrLoadingSpinner" 
+                                 Stroke="#FFAF3925" 
+                                 StrokeThickness="6"
+                                 StrokeDashArray="40 60"
+                                 RenderTransformOrigin="0.5,0.5">
+                            <Ellipse.RenderTransform>
+                                <RotateTransform x:Name="QrSpinnerRotation" Angle="0"/>
+                            </Ellipse.RenderTransform>
+                            <Ellipse.Triggers>
+                                <EventTrigger RoutedEvent="Loaded">
+                                    <BeginStoryboard>
+                                        <Storyboard RepeatBehavior="Forever">
+                                            <DoubleAnimation Storyboard.TargetName="QrSpinnerRotation"
+                                                             Storyboard.TargetProperty="Angle"
+                                                             From="0" To="360"
+                                                             Duration="0:0:1.2"/>
+                                        </Storyboard>
+                                    </BeginStoryboard>
+                                </EventTrigger>
+                            </Ellipse.Triggers>
+                        </Ellipse>
+                    </Grid>
+                    <TextBlock Text="Generating QR Code..."
+                               FontSize="24"
+                               FontWeight="Bold"
+                               Foreground="#FFAF3925"
+                               TextAlignment="Center"
+                               HorizontalAlignment="Center">
+                        <TextBlock.FontFamily>
+                            <FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</FontFamily>
+                        </TextBlock.FontFamily>
+                    </TextBlock>
+                </StackPanel>
+
+                <!-- The QR Code Box (hidden initially, shown after loading) -->
+                <Border x:Name="QrCodeBox"
+                        Background="White" 
+                        CornerRadius="10"
+                        Visibility="Collapsed">
                     <Image x:Name="QrImage" Width="300" Height="300"/>
                 </Border>
 
@@ -45,6 +90,25 @@
                 </TextBlock>
 
             </StackPanel>
+
+            <!-- Back Button (positioned under the payment card) -->
+            <Button x:Name="BackButton"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Bottom"
+                    Margin="0,0,0,50"
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Cursor="Hand"
+                    Click="BackButton_Click"
+                    PreviewTouchDown="BackButton_TouchDown">
+                <Button.Template>
+                    <ControlTemplate TargetType="Button">
+                        <Image Source="/Assets/PrintingView/BackButton.png" 
+                               Height="80"
+                               Stretch="Uniform"/>
+                    </ControlTemplate>
+                </Button.Template>
+            </Button>
         </Grid>
     </Grid>
 </Page>

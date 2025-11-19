@@ -77,12 +77,12 @@
                 <!-- Kolom Kanan: Tombol Print dan Back -->
                 <StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="25,0,50,0">
                     <!-- Tombol Print -->
-                    <Button x:Name="PrintButton" Style="{StaticResource PlainImageButtonStyle}" Click="PrintButton_Click" Margin="0,0,0,20">
+                    <Button x:Name="PrintButton" Style="{StaticResource PlainImageButtonStyle}" Click="PrintButton_Click" PreviewTouchDown="PrintButton_TouchDown" Margin="0,0,0,20">
                         <Image Source="/Assets/PrintingView/PrintButton.png" Height="100"/>
                     </Button>
 
                     <!-- Tombol Back -->
-                    <Button x:Name="BackButton" Style="{StaticResource PlainImageButtonStyle}" Click="BackButton_Click">
+                    <Button x:Name="BackButton" Style="{StaticResource PlainImageButtonStyle}" Click="BackButton_Click" PreviewTouchDown="BackButton_TouchDown">
                         <Image Source="/Assets/PrintingView/BackButton.png" Height="100"/>
                     </Button>
                 </StackPanel>

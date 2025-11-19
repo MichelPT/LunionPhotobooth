@@ -25,10 +25,20 @@ namespace PhotoboothApp.Views.Procedures
         {
             InitializeComponent();
         }
+        
         private void NextButton_Click(object sender, RoutedEventArgs e)
         {
             // Navigasi ke halaman pemilihan frame
             this.NavigationService?.Navigate(new TimerAttentionView());
+            
+            e.Handled = true; // ✅ Prevent event bubbling
+        }
+        
+        // ✅ Touch event handler for Next button
+        private void NextButton_TouchDown(object sender, TouchEventArgs e)
+        {
+            NextButton_Click(sender, e); // Reuse click logic
+            e.Handled = true; // Prevent double-firing
         }
     }
 }

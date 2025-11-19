@@ -33,6 +33,14 @@ namespace LunionPhotobooth.Views.Voucher
         // Handle TextBox text changed to show/hide hint text
         private void VoucherTextBox_TextChanged(object sender, TextChangedEventArgs e)
         {
+            // ✅ Convert text to uppercase automatically
+            if (VoucherTextBox.Text != VoucherTextBox.Text.ToUpper())
+            {
+                int selectionStart = VoucherTextBox.SelectionStart;
+                VoucherTextBox.Text = VoucherTextBox.Text.ToUpper();
+                VoucherTextBox.SelectionStart = selectionStart;
+            }
+
             if (string.IsNullOrEmpty(VoucherTextBox.Text))
             {
                 HintText.Visibility = Visibility.Visible;
@@ -104,6 +112,34 @@ namespace LunionPhotobooth.Views.Voucher
             }
         }
 
+        // ✅ Touch event handler for Submit button
+        private void SubmitButton_TouchDown(object sender, TouchEventArgs e)
+        {
+            // Create RoutedEventArgs for the Click handler
+            var routedArgs = new RoutedEventArgs();
+            SubmitButton_Click(sender, routedArgs); // Reuse click logic
+            e.Handled = true; // Prevent double-firing
+        }
+
+        // ✅ NEW: Back button handler
+        private void BackButton_Click(object sender, RoutedEventArgs e)
+        {
+            // Navigate back to idle view
+            if (NavigationService != null)
+            {
+                NavigationService.Navigate(new IdleView());
+            }
+
+            e.Handled = true; // ✅ Prevent event bubbling
+        }
+
+        // ✅ Touch event handler for Back button
+        private void BackButton_TouchDown(object sender, TouchEventArgs e)
+        {
+            BackButton_Click(sender, e); // Reuse click logic
+            e.Handled = true; // Prevent double-firing
+        }
+
         private async Task ValidateVoucher(string voucherCode)
         {
             // Validate voucher with backend
@@ -143,7 +179,7 @@ namespace LunionPhotobooth.Views.Voucher
                     var discountValue = root.GetProperty("discount_value").GetDecimal();
                     string discountInfo = discountType?.ToLower() == "percentage"
                     ? $"{discountValue}% off"
-                    : $"${discountValue} off";
+                    : $"Rp{discountValue} off";
 
                     Console.WriteLine($"✅ Voucher valid: {voucherCode} - {discountInfo}");
 
@@ -197,7 +233,7 @@ namespace LunionPhotobooth.Views.Voucher
         try
      {
    var inputPaneGuid = new Guid("640885CF-4F89-4C2F-9B2F-7F0AE9BC38E7");
-      var inputPaneType = Type.GetTypeFromCLSID(new Guid("4ce576fa-83dc-4F88-951c-9d0782b4e376"));
+      var inputPaneType = Type.GetTypeFromCLSID(new Guid("4ce576fa-83dc-4f88-951c-9d0782b4e376"));
      if (inputPaneType == null) return null;
 
     var inputPaneInterop = Activator.CreateInstance(inputPaneType) as IInputPaneInterop;

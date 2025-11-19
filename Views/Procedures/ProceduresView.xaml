@@ -50,7 +50,8 @@
 
             <Button Grid.Row="2" Name="NextButton" 
                         Style="{StaticResource NoHoverButtonStyle}" Margin="0,20,0,0"
-                        Click="NextButton_Click">
+                        Click="NextButton_Click"
+    PreviewTouchDown="NextButton_TouchDown">
                 <Image Source="/Assets/SharedAssets/NextButton.png"
                            MaxWidth="300" Stretch="Uniform"/>
             </Button>

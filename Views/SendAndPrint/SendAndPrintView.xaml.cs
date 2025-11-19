@@ -5,6 +5,7 @@ using System.Printing;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input; // ✅ Added for TouchEventArgs
 using System.Windows.Media.Imaging;
 using System.Windows.Xps;
 
@@ -15,16 +16,19 @@ namespace PhotoboothApp.Views.SendAndPrint
         private readonly string _finalImagePath;
         private readonly int _printQuantity;
         private PrintQueue? _defaultPrinter;
+        private readonly bool _isTimerExpired; // ✅ NEW: Track if timer expired
 
         public SendAndPrintView(string finalImagePath, int printQuantity = 1)
         {
             InitializeComponent();
             _finalImagePath = finalImagePath;
             _printQuantity = printQuantity;
+            _isTimerExpired = SessionManager.IsTimerExpired; // ✅ NEW: Check timer status
             this.Loaded += Page_Loaded;
             this.Unloaded += Page_Unloaded;
 
             Console.WriteLine($"📄 SendAndPrintView initialized with {_printQuantity} copies to print");
+            Console.WriteLine($"⏰ Timer expired: {_isTimerExpired}");
         }
 
         private void Page_Loaded(object sender, RoutedEventArgs e)
@@ -52,6 +56,13 @@ namespace PhotoboothApp.Views.SendAndPrint
             // Subscribe to session timer
             SessionManager.TimerTick += OnSessionTimerTick;
            OnSessionTimerTick(SessionManager.GetRemainingTime());
+          
+      // ✅ NEW: Hide back button if timer expired
+        if (_isTimerExpired && BackButton != null)
+  {
+BackButton.Visibility = Visibility.Collapsed;
+   Console.WriteLine("⏰ Timer expired - Back button hidden");
+            }
         }
 
         private void Page_Unloaded(object sender, RoutedEventArgs e)
@@ -132,6 +143,8 @@ namespace PhotoboothApp.Views.SendAndPrint
                 MessageBox.Show($"Failed to start print: {ex.Message}",
                     "Print Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
+            
+            e.Handled = true; // ✅ Prevent event bubbling
         }
 
         private void PrintImageDirectly()
@@ -254,11 +267,35 @@ namespace PhotoboothApp.Views.SendAndPrint
 
         private void BackButton_Click(object sender, RoutedEventArgs e)
         {
-            // Navigate back to the previous page
-            if (NavigationService != null && NavigationService.CanGoBack)
-            {
-                NavigationService.GoBack();
-            }
+            // ✅ Don't allow going back if timer expired
+            if (_isTimerExpired)
+   {
+     Console.WriteLine("⏰ Back navigation blocked - timer expired");
+  MessageBox.Show("Session time has expired. Please complete the printing process.",
+    "Session Expired", MessageBoxButton.OK, MessageBoxImage.Information);
+        return;
+   }
+      
+   // Navigate back to the previous page
+    if (NavigationService != null && NavigationService.CanGoBack)
+     {
+    NavigationService.GoBack();
+      }
+            
+            e.Handled = true; // ✅ Prevent event bubbling
+    }
+
+     // ✅ Touch event handlers for SendAndPrintView buttons
+   private void PrintButton_TouchDown(object sender, TouchEventArgs e)
+        {
+            PrintButton_Click(sender, e); // Reuse click logic
+       e.Handled = true; // Prevent double-firing
+   }
+
+     private void BackButton_TouchDown(object sender, TouchEventArgs e)
+        {
+            BackButton_Click(sender, e); // Reuse click logic
+         e.Handled = true; // Prevent double-firing
         }
     }
 }

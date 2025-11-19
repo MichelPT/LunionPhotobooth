@@ -149,29 +149,23 @@
   </ItemsControl.ItemsPanel>
             <ItemsControl.ItemTemplate>
    <DataTemplate>
-<!-- Frame Container with White Background and Border -->
+<!-- Frame Container with White Background Only (No Border) -->
   <Border Background="White"
- BorderBrush="#DDDDDD"
-BorderThickness="2"
-CornerRadius="10"
- Margin="15,10,15,10"
-       Padding="10"
+ Margin="30,10,30,10"
  MouseDown="Frame_MouseDown"
-   PreviewTouchDown="Frame_TouchDown"
-       Cursor="Hand">
+ PreviewTouchDown="Frame_TouchDown"
+  Cursor="Hand">
     <!-- Shadow Effect -->
     <Border.Effect>
-       <DropShadowEffect Color="#40000000" 
+    <DropShadowEffect Color="#40000000" 
      BlurRadius="10"
         ShadowDepth="3"
-    Opacity="0.5"/>
-       </Border.Effect>
+  Opacity="0.5"/>
+   </Border.Effect>
     
-      <!-- Inner Border for Selection Highlight -->
+    <!-- Inner Border for Selection Highlight -->
     <Border x:Name="SelectionBorder"
-BorderBrush="#FFAF3925"
-  Padding="5"
-   CornerRadius="8">
+BorderBrush="White">
        <Image Source="{Binding ThumbnailPath}"
   MaxHeight="750"
 Stretch="Uniform"/>
@@ -182,11 +176,11 @@ Stretch="Uniform"/>
   <DataTrigger Binding="{Binding IsSelected}" Value="True">
    <Setter Property="BorderThickness" Value="4"/>
        </DataTrigger>
-       </Style.Triggers>
+     </Style.Triggers>
       </Style>
       </Border.Style>
    </Border>
-       </Border>
+ </Border>
   </DataTemplate>
   </ItemsControl.ItemTemplate>
    </ItemsControl>

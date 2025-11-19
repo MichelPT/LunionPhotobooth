@@ -9,6 +9,7 @@ using System.Linq;
 using System.Text.Json;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input; // ✅ Added for TouchEventArgs
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
 
@@ -394,26 +395,60 @@ Console.WriteLine($"  Filtered slot {i + 1}: {filtered.Width}x{filtered.Height}"
        var gray = img.CvtColor(ColorConversionCodes.BGR2GRAY);
                 return gray.CvtColor(ColorConversionCodes.GRAY2BGR);
     });
+         e.Handled = true; // ✅ Prevent event bubbling
         }
 
-        private void ResetButton_Click(object sender, RoutedEventArgs e)
+     private void ResetButton_Click(object sender, RoutedEventArgs e)
         {
      Console.WriteLine("↺ Resetting filters");
      ApplyFilter(null);
-    }
+         e.Handled = true; // ✅ Prevent event bubbling
+        }
 
         private void ColdFilterButton_Click(object sender, RoutedEventArgs e)
-      {
-         Console.WriteLine("🎨 Applying Cold filter");
-            ApplyFilter(ApplyColdEffect);
-        }
-
-     private void WarmFilterButton_Click(object sender, RoutedEventArgs e)
         {
-            Console.WriteLine("🎨 Applying Warm filter");
-       ApplyFilter(ApplyWarmEffect);
+      Console.WriteLine("🎨 Applying Cold filter");
+     ApplyFilter(ApplyColdEffect);
+            e.Handled = true; // ✅ Prevent event bubbling
         }
 
+        private void WarmFilterButton_Click(object sender, RoutedEventArgs e)
+        {
+     Console.WriteLine("🎨 Applying Warm filter");
+     ApplyFilter(ApplyWarmEffect);
+            e.Handled = true; // ✅ Prevent event bubbling
+    }
+
+  // ✅ Touch event handlers for EditView buttons
+        private void GrayscaleButton_TouchDown(object sender, TouchEventArgs e)
+{
+            GrayscaleButton_Click(sender, e); // Reuse click logic
+        e.Handled = true; // Prevent double-firing
+        }
+
+ private void ResetButton_TouchDown(object sender, TouchEventArgs e)
+        {
+      ResetButton_Click(sender, e); // Reuse click logic
+            e.Handled = true; // Prevent double-firing
+        }
+
+     private void ColdFilterButton_TouchDown(object sender, TouchEventArgs e)
+     {
+          ColdFilterButton_Click(sender, e); // Reuse click logic
+          e.Handled = true; // Prevent double-firing
+  }
+
+        private void WarmFilterButton_TouchDown(object sender, TouchEventArgs e)
+  {
+     WarmFilterButton_Click(sender, e); // Reuse click logic
+            e.Handled = true; // Prevent double-firing
+        }
+
+        private void ContinueButton_TouchDown(object sender, TouchEventArgs e)
+     {
+         ContinueButton_Click(sender, e); // Reuse click logic
+    e.Handled = true; // Prevent double-firing
+        }
         private Mat ApplyColdEffect(Mat input)
 {
     Mat result = input.Clone();
@@ -476,7 +511,8 @@ try
        Console.WriteLine($"📄 Navigating to SendAndPrintView with {printQuantity} copies");
        NavigationService.Navigate(new SendAndPrintView(_imageFilePath, printQuantity));
         }
-   }
+   e.Handled = true; // ✅ Prevent event bubbling
+        }
 
         private void SaveFilteredComposite()
         {

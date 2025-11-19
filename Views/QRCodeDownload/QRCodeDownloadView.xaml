@@ -135,66 +135,70 @@ Margin="0,0,0,20">
 <Button x:Name="GmailSuggestion"
      Content="@gmail.com"
  Click="DomainSuggestion_Click"
-           Tag="gmail.com"
-           FontSize="16"
-             Foreground="#FFAF3925"
-           Background="Transparent"
-              BorderBrush="#FFAF3925"
-         BorderThickness="2"
-            Padding="15,5"
-       Margin="5,0"
-        Cursor="Hand">
-        <Button.FontFamily>
-  <FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</FontFamily>
-       </Button.FontFamily>
-          </Button>
+      PreviewTouchDown="DomainSuggestion_TouchDown"
+     Tag="gmail.com"
+       FontSize="16"
+     Foreground="#FFAF3925"
+   Background="Transparent"
+       BorderBrush="#FFAF3925"
+BorderThickness="2"
+      Padding="15,5"
+        Margin="5,0"
+  Cursor="Hand">
+   <Button.FontFamily>
+<FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</FontFamily>
+      </Button.FontFamily>
+        </Button>
 <Button x:Name="YahooSuggestion"
-      Content="@yahoo.com"
-   Click="DomainSuggestion_Click"
-  Tag="yahoo.com"
-         FontSize="16"
-        Foreground="#FFAF3925"
-            Background="Transparent"
+     Content="@yahoo.com"
+     Click="DomainSuggestion_Click"
+      PreviewTouchDown="DomainSuggestion_TouchDown"
+       Tag="yahoo.com"
+  FontSize="16"
+   Foreground="#FFAF3925"
+    Background="Transparent"
    BorderBrush="#FFAF3925"
 BorderThickness="2"
       Padding="15,5"
-          Margin="5,0"
-                   Cursor="Hand">
-   <Button.FontFamily>
-        <FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</FontFamily>
-          </Button.FontFamily>
-    </Button>
-          <Button x:Name="OutlookSuggestion"
-    Content="@outlook.com"
-        Click="DomainSuggestion_Click"
-              Tag="outlook.com"
-                FontSize="16"
-               Foreground="#FFAF3925"
-       Background="Transparent"
-       BorderBrush="#FFAF3925"
-      BorderThickness="2"
-        Padding="15,5"
-  Margin="5,0"
+     Margin="5,0"
      Cursor="Hand">
      <Button.FontFamily>
+        <FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</FontFamily>
+      </Button.FontFamily>
+    </Button>
+    <Button x:Name="OutlookSuggestion"
+   Content="@outlook.com"
+        Click="DomainSuggestion_Click"
+      PreviewTouchDown="DomainSuggestion_TouchDown"
+         Tag="outlook.com"
+     FontSize="16"
+    Foreground="#FFAF3925"
+        Background="Transparent"
+  BorderBrush="#FFAF3925"
+  BorderThickness="2"
+      Padding="15,5"
+     Margin="5,0"
+  Cursor="Hand">
+  <Button.FontFamily>
      <FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</FontFamily>
-                  </Button.FontFamily>
+         </Button.FontFamily>
        </Button>
-                 <Button x:Name="HotmailSuggestion"
+    <Button x:Name="HotmailSuggestion"
         Content="@hotmail.com"
          Click="DomainSuggestion_Click"
+      PreviewTouchDown="DomainSuggestion_TouchDown"
     Tag="hotmail.com"
 FontSize="16"
              Foreground="#FFAF3925"
-             Background="Transparent"
+   Background="Transparent"
       BorderBrush="#FFAF3925"
        BorderThickness="2"
    Padding="15,5"
-                   Margin="5,0"
-               Cursor="Hand">
-            <Button.FontFamily>
+     Margin="5,0"
+            Cursor="Hand">
+      <Button.FontFamily>
  <FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</FontFamily>
-             </Button.FontFamily>
+   </Button.FontFamily>
  </Button>
   </StackPanel>
   </StackPanel>
@@ -204,6 +208,7 @@ FontSize="16"
  Style="{StaticResource PlainImageButtonStyle}"
        HorizontalAlignment="Center"
  Click="SendEmailButton_Click"
+      PreviewTouchDown="SendEmailButton_TouchDown"
                     Margin="0,10,0,0"
   IsEnabled="True"
         Opacity="0.5">
@@ -277,11 +282,11 @@ VerticalAlignment="Center"
    <!-- QR Code Display (hidden initially, shown after upload) -->
          <Border x:Name="QRCodePlaceholder" 
          Background="#FFD9D9D9"
-                 Width="400"
-  Height="400"
-  CornerRadius="15"
+          Width="500"
+      Height="500"
+       CornerRadius="15"
          Margin="0,50,0,30"
-          Visibility="Collapsed">
+  Visibility="Collapsed">
               <Image x:Name="QrImage" Stretch="Uniform"/>
   </Border>
 
@@ -292,40 +297,48 @@ VerticalAlignment="Center"
 
         <!-- Skip Button (Bottom Right) -->
         <Button x:Name="SkipButton" 
-        Content="End Session →" 
-            FontSize="24"
+     Content="End Session →" 
+FontSize="24"
        FontWeight="Bold"
-                Foreground="White"
-                Background="#CC000000"
-        Padding="30,15"
+        Foreground="White"
+    Background="#FFAF3925"
+      Padding="30,15"
        BorderThickness="0"
  HorizontalAlignment="Right"
-        VerticalAlignment="Bottom"
+  VerticalAlignment="Bottom"
       Margin="0,0,50,50"
  Cursor="Hand"
-     Click="SkipButton_Click">
-            <Button.Style>
-                <Style TargetType="Button">
-                    <Setter Property="Template">
-                        <Setter.Value>
-                            <ControlTemplate TargetType="Button">
-                                <Border Background="{TemplateBinding Background}" 
-        CornerRadius="25"
-            Padding="{TemplateBinding Padding}">
-                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                </Border>
-                                <ControlTemplate.Triggers>
-                                    <Trigger Property="IsMouseOver" Value="True">
-                                        <Setter Property="Background" Value="#DD000000"/>
-                                    </Trigger>
-                                </ControlTemplate.Triggers>
-                            </ControlTemplate>
-                        </Setter.Value>
-                    </Setter>
-                </Style>
+Click="SkipButton_Click"
+      PreviewTouchDown="SkipButton_TouchDown"
+  IsEnabled="False"
+          Opacity="0.5">
+   <Button.Style>
+   <Style TargetType="Button">
+ <Setter Property="Template">
+            <Setter.Value>
+      <ControlTemplate TargetType="Button">
+       <Border Background="{TemplateBinding Background}" 
+   CornerRadius="25"
+ Padding="{TemplateBinding Padding}">
+           <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+        </Border>
+    <ControlTemplate.Triggers>
+      <Trigger Property="IsMouseOver" Value="True">
+   <Setter Property="Background" Value="#DD000000"/>
+   </Trigger>
+     <Trigger Property="IsEnabled" Value="False">
+         <Setter Property="Background" Value="#80AF3925"/>
+ </Trigger>
+            </ControlTemplate.Triggers>
+  </ControlTemplate>
+     </Setter.Value>
+          </Setter>
+          </Style>
             </Button.Style>
+     <Button.FontFamily>
+           <FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</FontFamily>
+   </Button.FontFamily>
         </Button>
-
     </Grid>
 </Page>
 

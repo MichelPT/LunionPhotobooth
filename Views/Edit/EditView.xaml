@@ -1,4 +1,4 @@
-﻿<Page x:Class="PhotoboothApp.Views.Edit.EditView"
+<Page x:Class="PhotoboothApp.Views.Edit.EditView"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
       Title="EditView" Background="Black">
@@ -54,24 +54,24 @@
                     </Grid>
 
                     <!-- Kolom Tengah: Filter (Normal & Warm) --><StackPanel Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="60,0,50,0">
-                        <!-- Tombol Filter Normal (Reset) --><Button x:Name="NormalFilterButton" Style="{StaticResource PlainImageButtonStyle}" Click="ResetButton_Click" Margin="0,0,0,30">
+                        <!-- Tombol Filter Normal (Reset) --><Button x:Name="NormalFilterButton" Style="{StaticResource PlainImageButtonStyle}" Click="ResetButton_Click" PreviewTouchDown="ResetButton_TouchDown" Margin="0,0,0,30">
                             <Image Source="/Assets/EditView/NormalFilterButton.png" MaxHeight="250"/>
                         </Button>
-                        <!-- Tombol Filter Hangat --><Button x:Name="WarmFilterButton" Style="{StaticResource PlainImageButtonStyle}" Click="WarmFilterButton_Click">
+                        <!-- Tombol Filter Hangat --><Button x:Name="WarmFilterButton" Style="{StaticResource PlainImageButtonStyle}" Click="WarmFilterButton_Click" PreviewTouchDown="WarmFilterButton_TouchDown">
                             <Image Source="/Assets/EditView/WarmFilterButton.png" MaxHeight="250"/>
                         </Button>
                     </StackPanel>
 
                     <!-- Kolom Kanan: Filter (B&W & Cold) --><StackPanel Grid.Column="2" VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,0,0,0">
-                        <!-- Tombol Filter Hitam Putih --><Button x:Name="BnWFilterButton" Style="{StaticResource PlainImageButtonStyle}" Click="GrayscaleButton_Click" Margin="0,0,0,30">
+                        <!-- Tombol Filter Hitam Putih --><Button x:Name="BnWFilterButton" Style="{StaticResource PlainImageButtonStyle}" Click="GrayscaleButton_Click" PreviewTouchDown="GrayscaleButton_TouchDown" Margin="0,0,0,30">
                             <Image Source="/Assets/EditView/BnWFilterButton.png" MaxHeight="250"/>
                         </Button>
-                        <!-- Tombol Filter Dingin --><Button x:Name="ColdFilterButton" Style="{StaticResource PlainImageButtonStyle}" Click="ColdFilterButton_Click">
+                        <!-- Tombol Filter Dingin --><Button x:Name="ColdFilterButton" Style="{StaticResource PlainImageButtonStyle}" Click="ColdFilterButton_Click" PreviewTouchDown="ColdFilterButton_TouchDown">
                             <Image Source="/Assets/EditView/ColdFilterButton.png" MaxHeight="250"/>
                         </Button>
                     </StackPanel>
                     
-                    <!-- Kolom Paling Kanan: Tombol Next --><Button x:Name="NextButton" Grid.Column="3" Style="{StaticResource PlainImageButtonStyle}" Click="ContinueButton_Click"
+                    <!-- Kolom Paling Kanan: Tombol Next --><Button x:Name="NextButton" Grid.Column="3" Style="{StaticResource PlainImageButtonStyle}" Click="ContinueButton_Click" PreviewTouchDown="ContinueButton_TouchDown"
                             VerticalAlignment="Center" HorizontalAlignment="Right" Margin="0,0,0,0">
                         <Image Source="/Assets/SharedAssets/NextButton.png" MaxHeight="100"/>
                     </Button>

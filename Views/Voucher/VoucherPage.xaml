@@ -14,43 +14,43 @@
 <Image Source="/Assets/SharedAssets/BackgroundImg.png" Stretch="Uniform"/>
 
         <!-- Centered content grid -->
-        <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
+   <Grid HorizontalAlignment="Center" VerticalAlignment="Center">
 
      <!-- The main voucher card -->
          <Image Source="/Assets/Voucher/voucherCard.png"
-          MaxWidth="700"
+          MaxWidth="900"
         Stretch="Uniform" />
 
-         <!-- Content inside the card -->
+       <!-- Content inside the card -->
   <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Margin="0,50,0,0">
 
   <!-- Text Input for Voucher Code -->
-     <Grid Width="500" Height="80" Margin="0,100,0,30">
+     <Grid Width="500" Height="100" Margin="0,150,0,30">
          <!-- Actual TextBox -->
     <TextBox x:Name="VoucherTextBox"
       FontSize="48"
   FontWeight="Bold"
-         Foreground="#FFAF3925"
+       Foreground="#FFAF3925"
  Background="Transparent"
       BorderThickness="0"
- Padding="20,15"
-                  VerticalContentAlignment="Center"
-            HorizontalAlignment="Stretch"
+       Margin="0,40,0,0"
+          VerticalContentAlignment="Center"
+HorizontalAlignment="Stretch"
    TextChanged="VoucherTextBox_TextChanged"
             GotFocus="VoucherTextBox_GotFocus">
-          <TextBox.FontFamily>
+       <TextBox.FontFamily>
            <FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</FontFamily>
-      </TextBox.FontFamily>
+   </TextBox.FontFamily>
           </TextBox>
 
        <!-- Hint Text (visible when TextBox is empty) -->
         <TextBlock x:Name="HintText"
    Text="Enter Voucher Code"
            FontSize="48"
+         Margin="0,40,0,0"
          FontWeight="Bold"
-         Foreground="#FFAFAFAF"
+  Foreground="#FFAFAFAF"
         IsHitTestVisible="False"
-               Padding="20,15"
             VerticalAlignment="Center"
        Visibility="Visible">
          <TextBlock.FontFamily>
@@ -65,17 +65,37 @@
        Height="120"
     Background="Transparent"
       BorderThickness="0"
-            Cursor="Hand"
-            Click="SubmitButton_Click">
-      <Button.Template>
+  Cursor="Hand"
+      Click="SubmitButton_Click"
+      PreviewTouchDown="SubmitButton_TouchDown">
+    <Button.Template>
  <ControlTemplate TargetType="Button">
       <Image Source="/Assets/Voucher/voucherButton.png" 
-          Stretch="Uniform"/>
+  Stretch="Uniform"/>
     </ControlTemplate>
        </Button.Template>
-            </Button>
+        </Button>
+
+     <!-- Back Button -->
+       <Button x:Name="BackButton"
+      Width="500"
+ Height="120"
+    Margin="0,0,0,0"
+   Background="Transparent"
+   BorderThickness="0"
+   Cursor="Hand"
+         Click="BackButton_Click"
+    PreviewTouchDown="BackButton_TouchDown">
+       <Button.Template>
+ <ControlTemplate TargetType="Button">
+ <Image Source="/Assets/PrintingView/BackButton.png" 
+ Height="80"
+   Stretch="Uniform"/>
+     </ControlTemplate>
+     </Button.Template>
+   </Button>
 
     </StackPanel>
-        </Grid>
+     </Grid>
     </Grid>
 </Page>

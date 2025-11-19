@@ -1,205 +1,236 @@
 <Page x:Class="PhotoboothApp.Views.PhotoSession.PhotoSessionView"
       xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
       xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-      Title="PhotoSessionView" Background="Black">
+  Title="PhotoSessionView" Background="Black">
     <Page.Resources>
-        <!-- Style PlainImageButtonStyle -->
-        <Style x:Key="PlainImageButtonStyle" TargetType="Button">
+  <!-- Style PlainImageButtonStyle -->
+  <Style x:Key="PlainImageButtonStyle" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <ContentPresenter/>
-                    </ControlTemplate>
-                </Setter.Value>
+    <Setter Property="Template">
+      <Setter.Value>
+     <ControlTemplate TargetType="Button">
+     <ContentPresenter/>
+       </ControlTemplate>
+       </Setter.Value>
             </Setter>
         </Style>
 
         <!-- Style for Transparent Slot Buttons -->
-        <Style x:Key="TransparentSlotButtonStyle" TargetType="Button">
-            <Setter Property="Background" Value="Transparent"/>
+     <Style x:Key="TransparentSlotButtonStyle" TargetType="Button">
+        <Setter Property="Background" Value="Transparent"/>
             <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border Background="{TemplateBinding Background}" 
-                                BorderThickness="5" 
-                                BorderBrush="Transparent"
-                                x:Name="ButtonBorder">
-                            <ContentPresenter/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <DataTrigger Binding="{Binding IsSelected}" Value="True">
-                                <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="#FFFF00"/>
-                                <Setter TargetName="ButtonBorder" Property="Background" Value="#60FFFF00"/>
-                            </DataTrigger>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="ButtonBorder" Property="Background" Value="#40FFFFFF"/>
-                                <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="#8000FF00"/>
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="ButtonBorder" Property="Background" Value="#60FFFFFF"/>
-                                <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="#FF00FF00"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
+   <Setter Property="Cursor" Value="Hand"/>
+       <Setter Property="Template">
+    <Setter.Value>
+     <ControlTemplate TargetType="Button">
+     <Border Background="{TemplateBinding Background}" 
+            BorderThickness="5" 
+      BorderBrush="Transparent"
+  x:Name="ButtonBorder">
+      <ContentPresenter/>
+       </Border>
+     <ControlTemplate.Triggers>
+  <DataTrigger Binding="{Binding IsSelected}" Value="True">
+        <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="#FFFF00"/>
+  <Setter TargetName="ButtonBorder" Property="Background" Value="#60FFFF00"/>
+  </DataTrigger>
+ <Trigger Property="IsMouseOver" Value="True">
+            <Setter TargetName="ButtonBorder" Property="Background" Value="#40FFFFFF"/>
+         <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="#8000FF00"/>
+         </Trigger>
+             <Trigger Property="IsPressed" Value="True">
+      <Setter TargetName="ButtonBorder" Property="Background" Value="#60FFFFFF"/>
+         <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="#FF00FF00"/>
+   </Trigger>
+</ControlTemplate.Triggers>
+          </ControlTemplate>
+     </Setter.Value>
+      </Setter>
         </Style>
     </Page.Resources>
 
     <!-- Grid Utama -->
     <Grid>
         <!-- Latar Belakang Utama -->
-        <Image Source="/Assets/SharedAssets/BackgroundImg.png" Stretch="Uniform"/>
+     <Image Source="/Assets/SharedAssets/BackgroundImg.png" Stretch="Uniform"/>
         <Border HorizontalAlignment="Right" VerticalAlignment="Top" Margin="0,20,150,0" MaxWidth="280" MaxHeight="80">
-            <Grid>
-                <Image Source="/Assets/SharedAssets/TimerCountdownBg.png" Stretch="Fill"/>
-                <TextBlock x:Name="SessionTimerText" Text="05:00" 
-          Foreground="#5B660F"
-            FontSize="60"
-      FontWeight="Bold"
-         HorizontalAlignment="Center" Height="80" VerticalAlignment="Top">
-                    <TextBlock.FontFamily>
-                        <FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</FontFamily>
-                    </TextBlock.FontFamily>
-                </TextBlock>
-            </Grid>
+     <Grid>
+   <Image Source="/Assets/SharedAssets/TimerCountdownBg.png" Stretch="Fill"/>
+     <TextBlock x:Name="SessionTimerText" Text="05:00" 
+             Foreground="#5B660F"
+        FontSize="60"
+           FontWeight="Bold"
+          HorizontalAlignment="Center" Height="80" VerticalAlignment="Top">
+           <TextBlock.FontFamily>
+        <FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</FontFamily>
+           </TextBlock.FontFamily>
+   </TextBlock>
+   </Grid>
         </Border>
 
         <!-- Wadah Konten Utama -->
         <Border HorizontalAlignment="Center" VerticalAlignment="Center">
-            <Grid>
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <Grid.ColumnDefinitions>
-                    <ColumnDefinition Width="Auto" />
-                    <ColumnDefinition Width="Auto" />
+        <Grid>
+   <Grid.RowDefinitions>
+        <RowDefinition Height="Auto" />
+        <RowDefinition Height="Auto" />
+        </Grid.RowDefinitions>
+     <Grid.ColumnDefinitions>
+  <ColumnDefinition Width="Auto" />
+              <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
 
-                <Grid HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,150,10,50" MaxHeight="600">
-                    <Image Source="/Assets/PhotoSession/FrameBg.png" Stretch="Uniform" />
-                    <!-- Kolom Kiri (Pratinjau Frame) -->
-                    <Viewbox Grid.Column="0" Grid.Row="0" Stretch="Uniform" Margin="0,10,0,10" >
-                        <Grid Width="{Binding SelectedFrame.TemplatePath.PixelWidth}"
-                   Height="{Binding SelectedFrame.TemplatePath.PixelHeight}">
+            <Grid HorizontalAlignment="Center" VerticalAlignment="Center" Margin="0,150,10,50" MaxHeight="600">
+       <Image Source="/Assets/PhotoSession/FrameBg.png" Stretch="Uniform" />
+       <!-- Kolom Kiri (Pratinjau Frame) -->
+          <Viewbox Grid.Column="0" Grid.Row="0" Stretch="Uniform" Margin="0,10,0,10" >
+           <Grid Width="{Binding SelectedFrame.TemplatePath.PixelWidth}"
+               Height="{Binding SelectedFrame.TemplatePath.PixelHeight}">
 
-                            <!-- Layer 1: Photo Slot Images (Behind) -->
-                            <ItemsControl ItemsSource="{Binding PhotoSlots}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <Canvas/>
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Image Source="{Binding Content}" Stretch="Fill" Panel.ZIndex="1"/>
-                                    </DataTemplate>
-                                </ItemsControl.ItemTemplate>
-                                <ItemsControl.ItemContainerStyle>
-                                    <Style TargetType="ContentPresenter">
-                                        <Setter Property="Canvas.Left" Value="{Binding OriginalX}" />
-                                        <Setter Property="Canvas.Top" Value="{Binding OriginalY}" />
-                                        <Setter Property="Width" Value="{Binding OriginalWidth}" />
-                                        <Setter Property="Height" Value="{Binding OriginalHeight}" />
-                                    </Style>
-                                </ItemsControl.ItemContainerStyle>
-                            </ItemsControl>
-
-                            <!-- Layer 2: Frame Template (Middle) -->
-                            <Image x:Name="FramePreviewImage" 
-   Source="{Binding SelectedFrame.TemplatePath}" 
- Stretch="Fill"
-             IsHitTestVisible="False"
-     Panel.ZIndex="10"/>
-
-                            <!-- Layer 3: Transparent Clickable Buttons (On Top) -->
-                            <ItemsControl ItemsSource="{Binding PhotoSlots}">
-                                <ItemsControl.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <Canvas Background="Transparent"/>
-                                    </ItemsPanelTemplate>
-                                </ItemsControl.ItemsPanel>
-                                <ItemsControl.ItemTemplate>
-                                    <DataTemplate>
-                                        <Button PreviewMouseDown="PhotoSlot_MouseDown"
-      Tag="{Binding}"
-  Panel.ZIndex="100"
-      Background="Transparent">
-  <!-- Apply style with trigger to hide unfilled slots -->
- <Button.Style>
-       <Style TargetType="Button" BasedOn="{StaticResource TransparentSlotButtonStyle}">
-     <Style.Triggers>
-   <DataTrigger Binding="{Binding IsFilled}" Value="False">
-  <Setter Property="Visibility" Value="Collapsed"/>
-          <Setter Property="IsEnabled" Value="False"/>
-      <Setter Property="IsHitTestVisible" Value="False"/>
-    </DataTrigger>
-     </Style.Triggers>
-       </Style>
-    </Button.Style>
-   </Button>
-    </DataTemplate>
-     </ItemsControl.ItemTemplate>
-        <ItemsControl.ItemContainerStyle>
+    <!-- Layer 1: Photo Slot Images (Behind) -->
+      <ItemsControl ItemsSource="{Binding PhotoSlots}">
+     <ItemsControl.ItemsPanel>
+      <ItemsPanelTemplate>
+       <Canvas/>
+          </ItemsPanelTemplate>
+      </ItemsControl.ItemsPanel>
+     <ItemsControl.ItemTemplate>
+          <DataTemplate>
+ <!-- ✅ Enable high-quality rendering -->
+  <Image Source="{Binding Content}" 
+        Stretch="Fill" 
+             Panel.ZIndex="1"
+       RenderOptions.BitmapScalingMode="HighQuality"
+UseLayoutRounding="True"
+             SnapsToDevicePixels="True"/>
+          </DataTemplate>
+   </ItemsControl.ItemTemplate>
+  <ItemsControl.ItemContainerStyle>
      <Style TargetType="ContentPresenter">
-<!-- Use OriginalX/Y/Width/Height to match the photo slot positions -->
-  <Setter Property="Canvas.Left" Value="{Binding OriginalX}" />
+   <Setter Property="Canvas.Left" Value="{Binding OriginalX}" />
+          <Setter Property="Canvas.Top" Value="{Binding OriginalY}" />
+       <Setter Property="Width" Value="{Binding OriginalWidth}" />
+           <Setter Property="Height" Value="{Binding OriginalHeight}" />
+    <!-- ✅ Enable high-quality rendering at container level -->
+   <Setter Property="RenderOptions.BitmapScalingMode" Value="HighQuality"/>
+  </Style>
+                </ItemsControl.ItemContainerStyle>
+  </ItemsControl>
+
+            <!-- Layer 2: Frame Template (Middle) -->
+     <Image x:Name="FramePreviewImage" 
+                  Source="{Binding SelectedFrame.TemplatePath}" 
+       Stretch="Fill"
+            IsHitTestVisible="False"
+             Panel.ZIndex="10"
+    RenderOptions.BitmapScalingMode="HighQuality"
+ UseLayoutRounding="True"
+         SnapsToDevicePixels="True"/>
+
+       <!-- Layer 3: Transparent Clickable Buttons (On Top) -->
+            <ItemsControl ItemsSource="{Binding PhotoSlots}">
+      <ItemsControl.ItemsPanel>
+      <ItemsPanelTemplate>
+           <Canvas Background="Transparent"/>
+        </ItemsPanelTemplate>
+              </ItemsControl.ItemsPanel>
+          <ItemsControl.ItemTemplate>
+    <DataTemplate>
+   <Button PreviewMouseDown="PhotoSlot_MouseDown"
+              PreviewTouchDown="PhotoSlot_TouchDown"
+ Tag="{Binding}"
+  Panel.ZIndex="100"
+          Background="Transparent">
+              <!-- Apply style with trigger to hide unfilled slots -->
+         <Button.Style>
+  <Style TargetType="Button" BasedOn="{StaticResource TransparentSlotButtonStyle}">
+         <Style.Triggers>
+           <DataTrigger Binding="{Binding IsFilled}" Value="False">
+       <Setter Property="Visibility" Value="Collapsed"/>
+                 <Setter Property="IsEnabled" Value="False"/>
+         <Setter Property="IsHitTestVisible" Value="False"/>
+    </DataTrigger>
+   </Style.Triggers>
+   </Style>
+              </Button.Style>
+          </Button>
+ </DataTemplate>
+     </ItemsControl.ItemTemplate>
+               <ItemsControl.ItemContainerStyle>
+           <Style TargetType="ContentPresenter">
+     <!-- Use OriginalX/Y/Width/Height to match the photo slot positions -->
+              <Setter Property="Canvas.Left" Value="{Binding OriginalX}" />
      <Setter Property="Canvas.Top" Value="{Binding OriginalY}" />
-    <Setter Property="Width" Value="{Binding OriginalWidth}" />
-    <Setter Property="Height" Value="{Binding OriginalHeight}" />
-  <Setter Property="Panel.ZIndex" Value="100" />
-</Style>
+            <Setter Property="Width" Value="{Binding OriginalWidth}" />
+        <Setter Property="Height" Value="{Binding OriginalHeight}" />
+        <Setter Property="Panel.ZIndex" Value="100" />
+       </Style>
          </ItemsControl.ItemContainerStyle>
-      </ItemsControl>
-                        </Grid>
-                    </Viewbox>
-                </Grid>
+              </ItemsControl>
+               </Grid>
+    </Viewbox>
+       </Grid>
 
-                <!-- Kolom Kanan (Kamera Utama) -->
-                <Grid Grid.Column="1" Grid.Row="0" Margin="0,120,0,10" MaxHeight="850" MaxWidth="1260">
-                    <Image Source="/Assets/PhotoSession/PhotoTakeBg.png" Stretch="Fill"/>
-                    <Image x:Name="CameraFeedImage" Stretch="Uniform" Margin="10"/>
-                    <TextBlock x:Name="MessageText" 
-  Text="Click the &quot;Start&quot; button to take a photo." 
-              Foreground="White" 
- FontSize="48" 
-   FontWeight="Bold" 
-TextAlignment="Center" 
-      VerticalAlignment="Center"
-  TextWrapping="Wrap"
-     Margin="40">
-                        <TextBlock.FontFamily>
-                            <FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</FontFamily>
-                        </TextBlock.FontFamily>
-                    </TextBlock>
-                </Grid>
+        <!-- Kolom Kanan (Kamera Utama) -->
+   <Grid Grid.Column="1" Grid.Row="0" Margin="0,120,0,10" MaxHeight="850" MaxWidth="1260">
+        <Image Source="/Assets/PhotoSession/PhotoTakeBg.png" Stretch="Fill"/>
+              <!-- ✅ Enable high-quality rendering for camera feed -->
+       <Image x:Name="CameraFeedImage" 
+  Stretch="Uniform" 
+       Margin="10"
+           RenderOptions.BitmapScalingMode="HighQuality"
+    UseLayoutRounding="True"
+              SnapsToDevicePixels="True"/>
+            <TextBlock x:Name="MessageText" 
+ Text="Click the &quot;Start&quot; button to take a photo." 
+     Foreground="White" 
+           FontSize="48" 
+           FontWeight="Bold" 
+       TextAlignment="Center" 
+        VerticalAlignment="Center"
+          TextWrapping="Wrap"
+          Margin="40">
+            <TextBlock.FontFamily>
+             <FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</FontFamily>
+        </TextBlock.FontFamily>
+       <TextBlock.Effect>
+                  <DropShadowEffect Color="#FFAF3925" BlurRadius="5" ShadowDepth="5" Direction="0" Opacity="1"/>
+     </TextBlock.Effect>
+        </TextBlock>
+    </Grid>
 
-                <!-- Baris Bawah untuk Tombol -->
-                <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,30">
+   <!-- Baris Bawah untuk Tombol -->
+   <StackPanel Grid.Row="1" Grid.ColumnSpan="2" Orientation="Horizontal" HorizontalAlignment="Center" Margin="0,0,0,30">
 
-                    <!-- Start Button (Initially Visible) -->
-       <Button x:Name="StartButton" Click="StartButton_Click" Style="{StaticResource PlainImageButtonStyle}">
+   <!-- Start Button (Initially Visible) -->
+            <Button x:Name="StartButton" 
+         Click="StartButton_Click" 
+           PreviewTouchDown="StartButton_TouchDown" 
+    Style="{StaticResource PlainImageButtonStyle}">
        <Image Source="/Assets/PhotoSession/StartButton.png" Height="80"/>
-            </Button>
+    </Button>
 
-        <!-- Action Buttons Panel (Initially Hidden) -->
-      <StackPanel x:Name="ActionButtonsPanel" Orientation="Horizontal" Visibility="Collapsed">
-       <Button x:Name="RetakeButton" Click="RetakeButton_Click" Margin="0,0,50,0" Style="{StaticResource PlainImageButtonStyle}">
-      <Image Source="/Assets/PhotoSession/RetakeButton.png" Height="80"/>
-            </Button>
-      <Button x:Name="NextButton" Click="NextButton_Click" Style="{StaticResource PlainImageButtonStyle}">
-      <Image Source="/Assets/SharedAssets/NextButton.png" Height="80"/>
-             </Button>
-   </StackPanel>
-    </StackPanel>
-  </Grid>
-        </Border>
+  <!-- Action Buttons Panel (Initially Hidden) -->
+    <StackPanel x:Name="ActionButtonsPanel" Orientation="Horizontal" Visibility="Collapsed">
+       <Button x:Name="RetakeButton" 
+             Click="RetakeButton_Click" 
+       PreviewTouchDown="RetakeButton_TouchDown" 
+         Margin="0,0,50,0" 
+          Style="{StaticResource PlainImageButtonStyle}">
+  <Image Source="/Assets/PhotoSession/RetakeButton.png" Height="80"/>
+      </Button>
+    <Button x:Name="NextButton" 
+      Click="NextButton_Click" 
+     PreviewTouchDown="NextButton_TouchDown" 
+          Style="{StaticResource PlainImageButtonStyle}">
+             <Image Source="/Assets/SharedAssets/NextButton.png" Height="80"/>
+          </Button>
+       </StackPanel>
+           </StackPanel>
+            </Grid>
+      </Border>
 
     </Grid>
 </Page>
