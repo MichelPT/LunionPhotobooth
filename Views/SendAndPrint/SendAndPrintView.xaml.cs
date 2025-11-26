@@ -239,7 +239,7 @@ namespace PhotoboothApp.Views.SendAndPrint
             //this.LogInfo($"📐 Scaled: {drawWidth:F1}x{drawHeight:F1}");
             //this.LogInfo($"📐 Position: ({x:F1}, {y:F1})");
             // ✅ ADD SAFETY MARGIN: Reduce printable area by 5% to prevent cropping
-            double safetyMarginPercent = 0.99; // Use 95% of printable area
+            double safetyMarginPercent = 0.993; // Use 95% of printable area
             double safePrintWidth = pageWidth * safetyMarginPercent;
             double safePrintHeight = pageHeight * safetyMarginPercent;
 
