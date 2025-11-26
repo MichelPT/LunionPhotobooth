@@ -1,4 +1,5 @@
-﻿using PhotoboothApp.Services;
+﻿using PhotoboothApp.Extensions;
+using PhotoboothApp.Services;
 using PhotoboothApp.Views.Idle;
 using QRCoder;
 using System;
@@ -44,11 +45,18 @@ namespace PhotoboothApp.Views.QRCodeDownload
                 _videoIncluded = File.Exists(Path.Combine(_sessionFolderPath, "animation.mp4"));
             }
 
+            this.LogInfo($"📥 QRCodeDownloadView created");
+            this.LogInfo($" Session: {_sessionId}");
+            this.LogInfo($"   Photos: {_photoCount}, Video: {_videoIncluded}");
+
             this.Loaded += QRCodeDownloadView_Loaded;
         }
 
         private async void QRCodeDownloadView_Loaded(object sender, RoutedEventArgs e)
         {
+            this.LogInfo("📥 QRCodeDownloadView loading...");
+            this.LogSessionEvent("PageLoaded", "QRCodeDownloadView");
+
             // Show loading indicator, hide QR code initially
             SetLoadingState(true);
 
@@ -84,7 +92,7 @@ namespace PhotoboothApp.Views.QRCodeDownload
             if (timerBorder != null)
             {
                 timerBorder.Visibility = Visibility.Collapsed;
-                Console.WriteLine("⏹️ Timer hidden - session complete");
+                this.LogInfo("⏹️ Timer hidden - session complete");
             }
         }
 
@@ -103,19 +111,18 @@ namespace PhotoboothApp.Views.QRCodeDownload
             {
                 string backendUrl = "http://localhost:5000/api/upload/googledrive";
 
-                // ✅ Get session data from SessionManager
+                // Get session data from SessionManager
                 string orderId = SessionManager.OrderId ?? "";
                 List<string> framesUsed = GetFramesUsedInSession();
 
-                Console.WriteLine($"📤 Uploading session to Google Drive:");
-                Console.WriteLine($"   Folder: {_sessionFolderPath}");
-                Console.WriteLine($"   Order ID: {orderId}");
-                Console.WriteLine($"   Frames: {string.Join(", ", framesUsed)}");
-                Console.WriteLine($"   Photos: {_photoCount}");
-                Console.WriteLine($"   Video: {_videoIncluded}");
+                this.LogInfo($"📤 Uploading session to Google Drive:");
+                this.LogInfo($"   Folder: {_sessionFolderPath}");
+                this.LogInfo($"   Order ID: {orderId}");
+                this.LogInfo($"   Frames: {string.Join(", ", framesUsed)}");
+                this.LogInfo($"   Photos: {_photoCount}");
+                this.LogInfo($"   Video: {_videoIncluded}");
 
-                // ✅ Include complete session tracking data
-                // Note: User email will be sent later when user provides it
+                // Include complete session tracking data
                 var requestData = new
                 {
                     LocalFolderPath = _sessionFolderPath,
@@ -136,10 +143,10 @@ namespace PhotoboothApp.Views.QRCodeDownload
                 using var jsonDoc = JsonDocument.Parse(responseContent);
                 _googleDriveUrl = jsonDoc.RootElement.GetProperty("shareableUrl").GetString();
 
-                // ✅ Get scheduled deletion date from response
+                // Get scheduled deletion date from response
                 if (jsonDoc.RootElement.TryGetProperty("scheduledDeletionDate", out var deletionDate))
                 {
-                    Console.WriteLine($"🗑️ Folder will be auto-deleted on: {deletionDate.GetString()}");
+                    this.LogInfo($"🗑️ Folder will be auto-deleted on: {deletionDate.GetString()}");
                 }
 
                 if (string.IsNullOrEmpty(_googleDriveUrl))
@@ -147,11 +154,12 @@ namespace PhotoboothApp.Views.QRCodeDownload
                     throw new Exception("No shareable URL received from server");
                 }
 
-                Console.WriteLine($"✅ Upload successful!");
-                Console.WriteLine($"   URL: {_googleDriveUrl}");
-                Console.WriteLine($"   Session data saved to database");
+                this.LogInfo($"✅ Upload successful!");
+                this.LogInfo($"   URL: {_googleDriveUrl}");
+                this.LogInfo($"   Session data saved to database");
+                this.LogSessionEvent("GoogleDriveUpload", $"Order: {orderId}");
 
-                // ✅ Store Google Drive URL in SessionManager
+                // Store Google Drive URL in SessionManager
                 SessionManager.GoogleDriveUrl = _googleDriveUrl;
 
                 // Generate and display QR code
@@ -159,17 +167,17 @@ namespace PhotoboothApp.Views.QRCodeDownload
             }
             catch (HttpRequestException httpEx)
             {
-                Console.WriteLine($"❌ Network error: {httpEx.Message}");
+                this.LogError("Network error during upload", httpEx);
                 HandleUploadError("Network error - Backend not running");
             }
             catch (TaskCanceledException)
             {
-                Console.WriteLine($"❌ Upload timeout");
+                this.LogWarning("Upload timeout");
                 HandleUploadError("Upload timed out - please try again");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"❌ Upload error: {ex.Message}");
+                this.LogError("Upload error", ex);
                 HandleUploadError($"Upload failed: {ex.Message}");
             }
         }
@@ -191,11 +199,14 @@ namespace PhotoboothApp.Views.QRCodeDownload
                 // Enable skip button
                 EnableSkipButton();
 
-                Console.WriteLine("✅ QR code displayed with Google Drive URL");
+                // Re-validate email button state now that upload is complete
+                UpdateSendButtonState(EmailInputBox?.Text?.Trim() ?? "");
+
+                this.LogInfo("✅ QR code displayed with Google Drive URL");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"❌ Error displaying QR code: {ex.Message}");
+                this.LogError("Error displaying QR code", ex);
                 HandleUploadError("Failed to generate QR code");
             }
         }
@@ -209,7 +220,7 @@ namespace PhotoboothApp.Views.QRCodeDownload
             {
                 SkipButton.IsEnabled = true;
                 SkipButton.Opacity = 1.0;
-                Console.WriteLine("✅ Skip button enabled - QR code ready");
+                this.LogInfo("✅ Skip button enabled - QR code ready");
             }
         }
 
@@ -228,7 +239,7 @@ namespace PhotoboothApp.Views.QRCodeDownload
                 if (sessionFrames != null && sessionFrames.Count > 0)
                 {
                     framesUsed.AddRange(sessionFrames);
-                    Console.WriteLine($"✓ Read {framesUsed.Count} frames from SessionManager: {string.Join(", ", framesUsed)}");
+                    this.LogInfo($"✓ Read {framesUsed.Count} frames from SessionManager: {string.Join(", ", framesUsed)}");
                     return framesUsed;
                 }
 
@@ -249,7 +260,7 @@ namespace PhotoboothApp.Views.QRCodeDownload
                             if (!string.IsNullOrEmpty(frameName))
                             {
                                 framesUsed.Add(frameName);
-                                Console.WriteLine($"✓ Read frame from metadata FramePath: {frameName}");
+                                this.LogInfo($"✓ Read frame from metadata FramePath: {frameName}");
                                 return framesUsed;
                             }
                         }
@@ -258,11 +269,11 @@ namespace PhotoboothApp.Views.QRCodeDownload
 
                 // PRIORITY 3: Fallback to generic name
                 framesUsed.Add("Standard Frame");
-                Console.WriteLine("⚠️ No frame info found, using 'Standard Frame'");
+                this.LogWarning("No frame info found, using 'Standard Frame'");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"⚠️ Error reading frames: {ex.Message}");
+                this.LogWarning($"Error reading frames: {ex.Message}");
                 framesUsed.Add("Standard Frame");
             }
 
@@ -276,7 +287,7 @@ namespace PhotoboothApp.Views.QRCodeDownload
         {
             try
             {
-                Console.WriteLine($"⚠️ {errorMessage}");
+                this.LogWarning($"Upload error: {errorMessage}");
 
                 // Generate QR code with local folder path as fallback
                 string fallbackQrData = $"Photos saved locally:\n{_sessionFolderPath}";
@@ -287,11 +298,15 @@ namespace PhotoboothApp.Views.QRCodeDownload
                 if (QrImage != null)
                     QrImage.Source = qrImage;
 
+                // Only enable Skip button on error
+                // DON'T enable Send Email button since upload failed
                 EnableSkipButton();
+
+                this.LogWarning("Upload failed - Send Email button will remain disabled");
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"❌ Error handling upload failure: {ex.Message}");
+                this.LogError("Error handling upload failure", ex);
                 SetLoadingState(false);
                 EnableSkipButton();
             }
@@ -306,10 +321,19 @@ namespace PhotoboothApp.Views.QRCodeDownload
         {
             string email = EmailInputBox.Text.Trim();
 
-            // Toggle hint text visibility
+            // ✅ Reset hint text to normal when user types
             if (EmailHintText != null)
             {
-                EmailHintText.Visibility = string.IsNullOrEmpty(email) ? Visibility.Visible : Visibility.Collapsed;
+                if (string.IsNullOrEmpty(email))
+                {
+                    EmailHintText.Visibility = Visibility.Visible;
+                    EmailHintText.Text = "yourname@gmail.com";
+                    EmailHintText.Foreground = new System.Windows.Media.SolidColorBrush((System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString("#FFAFAFAF"));
+                }
+                else
+                {
+                    EmailHintText.Visibility = Visibility.Collapsed;
+                }
             }
 
             // Show domain suggestions when typing username (no @ yet)
@@ -324,13 +348,26 @@ namespace PhotoboothApp.Views.QRCodeDownload
         }
 
         /// <summary>
-        /// Update send button state based on email validity
+        /// Update send button state based on email validity AND upload status
         /// </summary>
         private void UpdateSendButtonState(string email)
         {
-            bool isValid = IsValidEmail(email);
-            SendEmailButton.IsEnabled = isValid;
-            SendEmailButton.Opacity = isValid ? 1.0 : 0.5;
+            // ✅ Button should only be enabled if:
+            // 1. Email is valid
+            // 2. Google Drive upload is complete (has URL)
+            bool isEmailValid = IsValidEmail(email);
+            bool isUploadComplete = !string.IsNullOrEmpty(_googleDriveUrl);
+
+            bool shouldEnable = isEmailValid && isUploadComplete;
+
+            SendEmailButton.IsEnabled = shouldEnable;
+            SendEmailButton.Opacity = shouldEnable ? 1.0 : 0.5;
+
+            // Debug logging
+            if (!isUploadComplete && isEmailValid)
+            {
+                this.LogInfo("Send button disabled - Upload not complete yet");
+            }
         }
 
         /// <summary>
@@ -393,7 +430,7 @@ namespace PhotoboothApp.Views.QRCodeDownload
                 EmailInputBox.CaretIndex = EmailInputBox.Text.Length;
             }
 
-            Console.WriteLine($"📧 Applied domain: @{domain}");
+            this.LogUserAction("DomainSuggestionApplied", $"@{domain}");
 
             // Hide suggestions and trigger validation
             EmailSuggestionsPanel.Visibility = Visibility.Collapsed;
@@ -427,7 +464,7 @@ namespace PhotoboothApp.Views.QRCodeDownload
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"⚠️ Failed to show touch keyboard: {ex.Message}");
+                    this.LogWarning($"Failed to show touch keyboard: {ex.Message}");
                 }
             }
         }
@@ -454,134 +491,142 @@ namespace PhotoboothApp.Views.QRCodeDownload
         /// </summary>
         private async void SendEmailButton_Click(object sender, RoutedEventArgs e)
         {
-            string recipientEmail = EmailInputBox.Text.Trim();
+            this.LogUserAction("ButtonClicked", "SendEmailButton");
+      
+  string recipientEmail = EmailInputBox.Text.Trim();
 
-            // Validate prerequisites
-            if (string.IsNullOrEmpty(_googleDriveUrl))
+ // Check upload status first
+ if (string.IsNullOrEmpty(_googleDriveUrl))
             {
-                ShowInfoMessage("Photos are still uploading. Please wait...", "Upload in Progress");
-                return;
-            }
+         this.LogWarning("Send email blocked - Google Drive URL is null or empty");
+    this.LogWarning("Upload may have failed or still in progress");
+    // Show inline error instead of dialog
+ShowInlineEmailError("Upload in progress...");
+      return;
+       }
 
-            if (!IsValidEmail(recipientEmail))
-            {
-                ShowWarningMessage("Please enter a valid email address.", "Invalid Email");
-                return;
-            }
+   // Check email validity
+    if (!IsValidEmail(recipientEmail))
+   {
+    this.LogWarning($"Send email blocked - Invalid email: '{recipientEmail}'");
+    // Show inline error instead of dialog
+      ShowInlineEmailError("Invalid email address");
+     return;
+       }
 
-            // Confirm email address
-            if (!ConfirmEmailAddress(recipientEmail))
-            {
-                Console.WriteLine("📧 Email send cancelled by user");
-                return;
-            }
+  this.LogInfo($"📧 Sending email to: {recipientEmail}");
 
-            // Send email
-            await SendEmailAsync(recipientEmail);
+   // Send email
+ await SendEmailAsync(recipientEmail);
 
-            e.Handled = true;
+e.Handled = true;
         }
 
-        /// <summary>
-        /// Confirm email address with user
-        /// </summary>
-        private bool ConfirmEmailAddress(string email)
+     private void ShowInlineEmailError(string errorMessage)
         {
-            var result = MessageBox.Show(
-                $"Send photos to this email?\n\n{email}\n\nPlease double-check it's correct!",
-                "Confirm Email Address",
-                MessageBoxButton.YesNo,
-                MessageBoxImage.Question);
+if (EmailHintText != null)
+ {
+EmailHintText.Text = errorMessage;
+         EmailHintText.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Colors.Red);
+   EmailHintText.Visibility = Visibility.Visible;
+   }
+   this.LogWarning($"Email error: {errorMessage}");
+  }
 
-            return result == MessageBoxResult.Yes;
+   private void ShowInlineEmailSuccess()
+     {
+     if (EmailHintText != null)
+ {
+  EmailHintText.Text = "✅ Email sent successfully!";
+  EmailHintText.Foreground = new System.Windows.Media.SolidColorBrush(System.Windows.Media.Colors.Green);
+    EmailHintText.Visibility = Visibility.Visible;
+   }
+     this.LogInfo("Email sent - showing inline success message");
+}
+
+private async Task SendEmailAsync(string recipientEmail)
+    {
+       try
+  {
+  // Disable button and show loading
+   SetSendButtonState(false);
+
+// Store recipient email in SessionManager for database tracking
+   SessionManager.RecipientEmail = recipientEmail;
+
+    // Send email via API
+ await SendPhotoEmailAsync(recipientEmail, _googleDriveUrl!);
+
+  // NO SUCCESS DIALOG - Show inline message and reset form
+      ShowInlineEmailSuccess();
+     
+       // Reset email input box
+ EmailInputBox.Text = "";
+       
+     // DO NOT stop timer or navigate - keep session active
+ // User must click "End Session" button to finish
+this.LogInfo("📧 Email sent - Session remains active");
+this.LogInfo("   User can send to another email or click 'End Session'");
+        
+         // Re-enable send button after short delay
+await Task.Delay(2000);
+SetSendButtonState(false); // Keep disabled until user enters new email
+   }
+          catch (Exception ex)
+   {
+    this.LogError("Error sending email", ex);
+ // Show inline error instead of dialog
+  ShowInlineEmailError($"Failed: {ex.Message}");
+    SetSendButtonState(true);
+  }
         }
 
-        /// <summary>
-        /// Send email with photos
-        /// </summary>
-        private async Task SendEmailAsync(string recipientEmail)
-        {
-            try
-            {
-                // Disable button and show loading
-                SetSendButtonState(false);
-
-                // ✅ Store recipient email in SessionManager for database tracking
-                SessionManager.RecipientEmail = recipientEmail;
-
-                // Send email via API
-                await SendPhotoEmailAsync(recipientEmail, _googleDriveUrl!);
-
-                // Show success and navigate to idle
-                ShowSuccessMessage(recipientEmail);
-
-                // Stop timer and navigate
-                SessionManager.StopSessionTimer();
-                SessionManager.ResetSessionTimer();
-                Console.WriteLine("📧 Email sent - timer stopped");
-
-                await Task.Delay(1500);
-                NavigateToIdle();
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"❌ Error sending email: {ex.Message}");
-                ShowErrorMessage($"Failed to send email:\n{ex.Message}\n\nPlease try again or scan the QR code.");
-                SetSendButtonState(true);
-            }
-        }
-
-        /// <summary>
-        /// Set send button enabled state
-        /// </summary>
         private void SetSendButtonState(bool enabled)
         {
             SendEmailButton.IsEnabled = enabled;
-            SendEmailButton.Opacity = enabled ? 1.0 : 0.5;
+SendEmailButton.Opacity = enabled ? 1.0 : 0.5;
         }
 
-        /// <summary>
-        /// Send photo email via API
-        /// </summary>
-        private async Task SendPhotoEmailAsync(string recipientEmail, string googleDriveLink)
-        {
-            string backendUrl = "http://localhost:5000/api/email/send-photos";
+    private async Task SendPhotoEmailAsync(string recipientEmail, string googleDriveLink)
+    {
+       string backendUrl = "http://localhost:5000/api/email/send-photos";
 
-            // ✅ Get session data to include in email request
-            string orderId = SessionManager.OrderId ?? "";
-            List<string> framesUsed = GetFramesUsedInSession();
+   // Get session data to include in email request
+ string orderId = SessionManager.OrderId ?? "";
+      List<string> framesUsed = GetFramesUsedInSession();
 
-            var requestData = new
-            {
-                recipientEmail = recipientEmail,
-                googleDriveLink = googleDriveLink,
-                customSubject = "📸 Your Photobooth Memories Are Ready!",
-                customMessage = "Thank you for celebrating with us! We hope you had an amazing time.",
-                sessionDate = DateTime.Now,
-                photoCount = _photoCount,
-                videoIncluded = _videoIncluded,
-                // ✅ Include session tracking data
-                orderId = orderId,
-                framesUsed = framesUsed
-            };
+   var requestData = new
+  {
+       recipientEmail = recipientEmail,
+    googleDriveLink = googleDriveLink,
+      customSubject = "📸 Your Photobooth Memories Are Ready!",
+     customMessage = "Thank you for celebrating with us! We hope you had an amazing time.",
+    sessionDate = DateTime.Now,
+    photoCount = _photoCount,
+   videoIncluded = _videoIncluded,
+  // Include session tracking data
+     orderId = orderId,
+   framesUsed = framesUsed
+     };
 
-            Console.WriteLine($"📧 Sending email to: {recipientEmail}");
-            Console.WriteLine($"   Order ID: {orderId}");
-            Console.WriteLine($"   Frames: {string.Join(", ", framesUsed)}");
+      this.LogInfo($"📧 Sending email request:");
+   this.LogInfo($"   Recipient: {recipientEmail}");
+      this.LogInfo($"   Order ID: {orderId}");
+   this.LogInfo($"   Frames: {string.Join(", ", framesUsed)}");
 
-            var response = await client.PostAsJsonAsync(backendUrl, requestData);
+    var response = await client.PostAsJsonAsync(backendUrl, requestData);
 
-            if (!response.IsSuccessStatusCode)
-            {
-                var errorContent = await response.Content.ReadAsStringAsync();
-                throw new Exception($"Email API failed: {response.StatusCode} - {errorContent}");
-            }
+ if (!response.IsSuccessStatusCode)
+ {
+    var errorContent = await response.Content.ReadAsStringAsync();
+   throw new Exception($"Email API failed: {response.StatusCode} - {errorContent}");
+     }
 
-            var responseContent = await response.Content.ReadAsStringAsync();
-            Console.WriteLine($"✅ Email sent successfully with session data");
-            Console.WriteLine($"   Response: {responseContent}");
-        }
-
+         var responseContent = await response.Content.ReadAsStringAsync();
+  this.LogInfo($"✅ Email sent successfully with session data");
+this.LogInfo($"   Response: {responseContent}");
+        this.LogSessionEvent("EmailSent", $"To: {recipientEmail}, Order: {orderId}");
+}
         // ===== MESSAGE BOXES =====
 
         private void ShowInfoMessage(string message, string title) =>
@@ -607,13 +652,16 @@ namespace PhotoboothApp.Views.QRCodeDownload
         /// </summary>
         private void SkipButton_Click(object sender, RoutedEventArgs e)
         {
-            SessionManager.StopSessionTimer();
-            SessionManager.ResetSessionTimer();
+            this.LogUserAction("ButtonClicked", "SkipButton");
+      
+       SessionManager.StopSessionTimer();
+      SessionManager.ResetSessionTimer();
 
-            Console.WriteLine("⏭️ Skip button clicked - navigating to Idle");
-            NavigateToIdle();
+       this.LogInfo("⏭️ Skip button clicked - navigating to Idle");
+      this.LogSessionEvent("SessionEnded", "User skipped email");
+      NavigateToIdle();
 
-            e.Handled = true;
+e.Handled = true;
         }
 
         /// <summary>
@@ -621,27 +669,28 @@ namespace PhotoboothApp.Views.QRCodeDownload
         /// </summary>
         private void NavigateToIdle()
         {
-            NavigationService?.Navigate(new IdleView());
+            this.LogInfo("Navigating to IdleView");
+  NavigationService?.Navigate(new IdleView());
         }
 
         // ===== TOUCH EVENT HANDLERS =====
 
         private void SendEmailButton_TouchDown(object sender, TouchEventArgs e)
         {
-            SendEmailButton_Click(sender, e);
-            e.Handled = true;
+            // ✅ FIX: Don't call Click handler - just handle the touch event
+            e.Handled = true; // Let WPF's automatic promotion call Click
         }
 
         private void SkipButton_TouchDown(object sender, TouchEventArgs e)
         {
-            SkipButton_Click(sender, e);
-            e.Handled = true;
+            // ✅ FIX: Don't call Click handler - just handle the touch event
+            e.Handled = true; // Let WPF's automatic promotion call Click
         }
 
         private void DomainSuggestion_TouchDown(object sender, TouchEventArgs e)
         {
-            DomainSuggestion_Click(sender, e);
-            e.Handled = true;
+            // ✅ FIX: Don't call Click handler - just handle the touch event
+            e.Handled = true; // Let WPF's automatic promotion call Click
         }
 
         // ===== QR CODE GENERATION =====
@@ -662,7 +711,7 @@ namespace PhotoboothApp.Views.QRCodeDownload
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"❌ Error generating QR code: {ex.Message}");
+                this.LogError("Error generating QR code", ex);
                 throw;
             }
         }

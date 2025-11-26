@@ -1,3 +1,4 @@
+using PhotoboothApp.Extensions;
 using PhotoboothApp.Views.PhotoSession;
 using System;
 using System.Collections.Generic;
@@ -16,7 +17,6 @@ using System.Windows.Media.Imaging;
 
 namespace PhotoboothApp.Views.SelectFrame
 {
-    // Converter to highlight selected category
     public class CategoryMatchConverter : IMultiValueConverter
     {
         public object Convert(object[] values, Type targetType, object parameter, CultureInfo culture)
@@ -118,307 +118,387 @@ namespace PhotoboothApp.Views.SelectFrame
             DataContext = this;
             this.Loaded += SelectFrameView_Loaded;
             this.Unloaded += SelectFrameView_Unloaded;
-            LoadFrames();
             
-            // Enable touch scrolling
-            this.IsManipulationEnabled = true;
+            this.LogInfo("SelectFrameView created");
+   
+          this.IsManipulationEnabled = true;
+     LoadFrames();
         }
 
         private void SelectFrameView_Loaded(object sender, RoutedEventArgs e)
-        {
-            // Subscribe to session timer
-            SessionManager.TimerTick += OnSessionTimerTick;
-            OnSessionTimerTick(SessionManager.GetRemainingTime());
-            
-            // Enable touch manipulation on ScrollViewer
-            if (FrameScrollViewer != null)
-            {
-                FrameScrollViewer.IsManipulationEnabled = true;
+     {
+       this.LogInfo("🖼️ SelectFrameView loading...");
+   this.LogSessionEvent("PageLoaded", "SelectFrameView");
+
+          try
+  {
+      SessionManager.TimerTick += OnSessionTimerTick;
+      OnSessionTimerTick(SessionManager.GetRemainingTime());
+                this.LogInfo("✅ Subscribed to timer events");
+
+      if (FrameScrollViewer != null)
+       {
+        FrameScrollViewer.IsManipulationEnabled = true;
+         this.LogInfo("✅ Touch scrolling enabled");
+            }
+
+             this.LogInfo($"Loaded {FilteredFrames.Count} frames in category: {SelectedCategory}");
+    this.LogInfo($"Total categories: {Categories.Count}");
+         }
+            catch (Exception ex)
+       {
+     this.LogError("Error during SelectFrameView load", ex);
             }
         }
 
-        private void SelectFrameView_Unloaded(object sender, RoutedEventArgs e)
+    private void SelectFrameView_Unloaded(object sender, RoutedEventArgs e)
         {
-            // Unsubscribe from session timer
-            SessionManager.TimerTick -= OnSessionTimerTick;
+            this.LogInfo("SelectFrameView unloading...");
+
+     try
+    {
+       SessionManager.TimerTick -= OnSessionTimerTick;
+     this.LogInfo("✅ Unsubscribed from timer events");
+         }
+            catch (Exception ex)
+  {
+             this.LogError("Error during unload", ex);
+       }
         }
 
         private void OnSessionTimerTick(TimeSpan remainingTime)
         {
-            Dispatcher.Invoke(() =>
-            {
-                if (SessionTimerText != null)
-                {
-                    SessionTimerText.Text = remainingTime.ToString(@"mm\:ss");
-                }
-            });
+     try
+      {
+        Dispatcher.Invoke(() =>
+ {
+         if (SessionTimerText != null)
+     {
+               SessionTimerText.Text = remainingTime.ToString(@"mm\:ss");
+         }
+  });
+            }
+            catch (Exception ex)
+   {
+    this.LogError("Error updating timer display", ex);
+  }
         }
 
         private void UpdateFolderBackground()
         {
-            int categoryIndex = Categories.IndexOf(SelectedCategory);
-            if (categoryIndex >= 0 && categoryIndex < 4)
+     int categoryIndex = Categories.IndexOf(SelectedCategory);
+  if (categoryIndex >= 0 && categoryIndex < 4)
             {
-                FolderBackgroundPath = $"/Assets/SelectFrameView/Folder{categoryIndex + 1}.png";
-            }
+           FolderBackgroundPath = $"/Assets/SelectFrameView/Folder{categoryIndex + 1}.png";
+         }
             else if (categoryIndex >= 4)
             {
-                // Cycle through folders if more than 4 categories
-                int folderNum = (categoryIndex % 4) + 1;
-                FolderBackgroundPath = $"/Assets/SelectFrameView/Folder{folderNum}.png";
+     int folderNum = (categoryIndex % 4) + 1;
+              FolderBackgroundPath = $"/Assets/SelectFrameView/Folder{folderNum}.png";
             }
             else
-            {
-                FolderBackgroundPath = "/Assets/SelectFrameView/Folder1.png";
-            }
+  {
+  FolderBackgroundPath = "/Assets/SelectFrameView/Folder1.png";
+}
+
+            this.LogInfo($"Folder background updated: {FolderBackgroundPath}");
         }
 
         private void LoadFrames()
         {
-            // Use absolute path for deployment compatibility
-            var framesDirectory = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "Frames");
+            this.LogInfo("🖼️ Loading frames from directory...");
 
-            if (!Directory.Exists(framesDirectory))
+   var framesDirectory = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "Assets", "Frames");
+            this.LogInfo($"Frames directory: {framesDirectory}");
+
+   if (!Directory.Exists(framesDirectory))
             {
-                MessageBox.Show($"Frames directory not found: {framesDirectory}",
-                    "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+      this.LogError($"Frames directory not found: {framesDirectory}");
+  MessageBox.Show($"Frames directory not found: {framesDirectory}",
+            "Error", MessageBoxButton.OK, MessageBoxImage.Error);
                 return;
-            }
+    }
 
-            var jsonFiles = Directory.GetFiles(framesDirectory, "*.json");
+      var jsonFiles = Directory.GetFiles(framesDirectory, "*.json");
+ this.LogInfo($"Found {jsonFiles.Length} JSON files");
 
-            if (jsonFiles.Length == 0)
+          if (jsonFiles.Length == 0)
             {
-                MessageBox.Show("No frames found. Please download frames from the server.",
-                    "Information", MessageBoxButton.OK, MessageBoxImage.Information);
+                this.LogWarning("No frames found in directory");
+      MessageBox.Show("No frames found. Please download frames from the server.",
+         "Information", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
-            }
+ }
 
-            foreach (var jsonFile in jsonFiles)
+         int loadedCount = 0;
+      int failedCount = 0;
+
+   foreach (var jsonFile in jsonFiles)
             {
-                try
-                {
-                    string jsonContent = File.ReadAllText(jsonFile);
-                    var metadata = JsonSerializer.Deserialize<FrameMetadata>(jsonContent,
-                        new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
+       try
+           {
+     string jsonContent = File.ReadAllText(jsonFile);
+        var metadata = JsonSerializer.Deserialize<FrameMetadata>(jsonContent,
+      new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
 
-                    if (metadata?.Type != null)
-                    {
-                        string baseName = Path.GetFileNameWithoutExtension(jsonFile);
+       if (metadata?.Type != null)
+      {
+     string baseName = Path.GetFileNameWithoutExtension(jsonFile);
+                string imageFilePath = Path.Combine(framesDirectory, $"{baseName}.png");
 
-                        // FIXED: Use absolute file path instead of pack URI
-                        string imageFilePath = Path.Combine(framesDirectory, $"{baseName}.png");
-
-                        // Check if image file exists
-                        if (!File.Exists(imageFilePath))
-                        {
-                            // Try other extensions
-                            imageFilePath = Path.Combine(framesDirectory, $"{baseName}.jpg");
-                            if (!File.Exists(imageFilePath))
-                            {
-                                imageFilePath = Path.Combine(framesDirectory, $"{baseName}.jpeg");
-                                if (!File.Exists(imageFilePath))
-                                {
-                                    continue; // Skip this frame if no image found
-                                }
-                            }
-                        }
-
-                        // FIXED: Load image from file system (works in deployed apps)
-                        var image = LoadImageFromFile(imageFilePath);
-                        if (image == null)
-                        {
-                            continue; // Skip if image loading failed
-                        }
-
-                        string category = $"{metadata.Type.ToUpper()}";
-
-                        // FIXED: Use absolute path for JSON
-                        string absoluteJsonPath = Path.GetFullPath(jsonFile);
-
-                        _allFrames.Add(new FrameModel
-                        {
-                            ThumbnailPath = image,
-                            TemplatePath = image,
-                            LayoutPath = absoluteJsonPath,
-                            ImageFilePath = imageFilePath,
-                            Category = category
-                        });
-                    }
-                }
-                catch (Exception ex)
-                {
-                    // Log but don't stop loading other frames
-                    System.Diagnostics.Debug.WriteLine($"Error loading frame {Path.GetFileName(jsonFile)}: {ex.Message}");
-                }
+    if (!File.Exists(imageFilePath))
+            {
+         imageFilePath = Path.Combine(framesDirectory, $"{baseName}.jpg");
+   if (!File.Exists(imageFilePath))
+         {
+     imageFilePath = Path.Combine(framesDirectory, $"{baseName}.jpeg");
+        if (!File.Exists(imageFilePath))
+            {
+        this.LogWarning($"No image found for frame: {baseName}");
+                 failedCount++;
+        continue;
             }
+               }
+     }
+
+           var image = LoadImageFromFile(imageFilePath);
+    if (image == null)
+             {
+          this.LogWarning($"Failed to load image: {imageFilePath}");
+             failedCount++;
+    continue;
+   }
+
+            string category = $"{metadata.Type.ToUpper()}";
+    string absoluteJsonPath = Path.GetFullPath(jsonFile);
+
+         _allFrames.Add(new FrameModel
+  {
+  ThumbnailPath = image,
+        TemplatePath = image,
+    LayoutPath = absoluteJsonPath,
+             ImageFilePath = imageFilePath,
+      Category = category
+ });
+
+             loadedCount++;
+        }
+    }
+  catch (Exception ex)
+    {
+          this.LogWarning($"Error loading frame {Path.GetFileName(jsonFile)}: {ex.Message}");
+   failedCount++;
+}
+            }
+
+     this.LogInfo($"✅ Frame loading complete:");
+this.LogInfo($"   Loaded: {loadedCount} frames");
+         if (failedCount > 0)
+            {
+           this.LogWarning($"   Failed: {failedCount} frames");
+       }
 
             if (_allFrames.Count == 0)
             {
-                MessageBox.Show("No valid frames could be loaded. Please check the frames directory.",
-                    "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
-            }
+     this.LogError("No valid frames could be loaded");
+          MessageBox.Show("No valid frames could be loaded. Please check the frames directory.",
+              "Warning", MessageBoxButton.OK, MessageBoxImage.Warning);
+  }
 
             LoadCategories();
-            FilterFrames();
-        }
+    FilterFrames();
+}
 
-        /// <summary>
-        /// Load image from file system - works for deployed apps
-        /// </summary>
-        private BitmapImage? LoadImageFromFile(string filePath)
+  private BitmapImage? LoadImageFromFile(string filePath)
         {
-            try
-            {
-                var bitmap = new BitmapImage();
-                bitmap.BeginInit();
-                bitmap.CacheOption = BitmapCacheOption.OnLoad; // Load immediately
-                bitmap.CreateOptions = BitmapCreateOptions.IgnoreImageCache; // Don't cache
-                bitmap.UriSource = new Uri(filePath, UriKind.Absolute);
-                bitmap.EndInit();
-                bitmap.Freeze(); // Freeze for cross-thread access
-                return bitmap;
+   try
+  {
+    var bitmap = new BitmapImage();
+  bitmap.BeginInit();
+   bitmap.CacheOption = BitmapCacheOption.OnLoad;
+       bitmap.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
+       bitmap.UriSource = new Uri(filePath, UriKind.Absolute);
+     bitmap.EndInit();
+       bitmap.Freeze();
+   return bitmap;
             }
-            catch (Exception ex)
+  catch (Exception ex)
             {
-                System.Diagnostics.Debug.WriteLine($"Failed to load image {filePath}: {ex.Message}");
-                return null;
-            }
+         this.LogWarning($"Failed to load image {Path.GetFileName(filePath)}: {ex.Message}");
+      return null;
+     }
         }
 
         private void LoadCategories()
         {
-            Categories.Clear();
+  Categories.Clear();
 
-            var distinctCategories = _allFrames
-                .Select(f => f.Category)
-                .Where(c => c != null)
-                .Distinct()
-                .OrderBy(c => c);
+         var distinctCategories = _allFrames
+         .Select(f => f.Category)
+          .Where(c => c != null)
+    .Distinct()
+     .OrderBy(c => c);
 
             foreach (var category in distinctCategories)
             {
-                if (category != null)
-                {
-                    Categories.Add(category);
-                }
+  if (category != null)
+ {
+        Categories.Add(category);
+         }
             }
 
-            // Set first category as default
-            if (Categories.Count > 0)
-            {
+ this.LogInfo($"📂 Loaded {Categories.Count} categories: {string.Join(", ", Categories)}");
+
+      if (Categories.Count > 0)
+     {
                 SelectedCategory = Categories[0];
-            }
+   this.LogInfo($"Default category selected: {SelectedCategory}");
         }
+      }
 
         private void FilterFrames()
         {
-            FilteredFrames.Clear();
-            _selectedFrame = null;
+     FilteredFrames.Clear();
+   _selectedFrame = null;
             SelectButtonVisibility = Visibility.Collapsed;
 
-            // Only show frames from selected category (no "All Frame" option)
-            var framesToShow = string.IsNullOrEmpty(SelectedCategory)
-                ? Enumerable.Empty<FrameModel>()
-                : _allFrames.Where(f => f.Category == SelectedCategory);
+       var framesToShow = string.IsNullOrEmpty(SelectedCategory)
+              ? Enumerable.Empty<FrameModel>()
+           : _allFrames.Where(f => f.Category == SelectedCategory);
 
-            foreach (var frame in framesToShow)
-            {
-                frame.IsSelected = false;
-                FilteredFrames.Add(frame);
-            }
+     foreach (var frame in framesToShow
+)
+ {
+             frame.IsSelected = false;
+   FilteredFrames.Add(frame);
+         }
+
+            this.LogInfo($"Filtered frames: {FilteredFrames.Count} frames in category '{SelectedCategory}'");
         }
 
-        private void CategoryButton_Click(object sender, RoutedEventArgs e)
+   private void CategoryButton_Click(object sender, RoutedEventArgs e)
         {
-            if (sender is Button button && button.Tag is string category)
-            {
-                SelectedCategory = category;
+     if (sender is Button button && button.Tag is string category)
+          {
+       this.LogUserAction("CategorySelected", category);
+     this.LogInfo($"User selected category: {category}");
+       SelectedCategory = category;
             }
           
-            e.Handled = true; // ✅ Prevent event bubbling
+    e.Handled = true;
         }
 
-        // ✅ Touch event handler for category buttons
         private void CategoryButton_TouchDown(object sender, TouchEventArgs e)
-     {
-          CategoryButton_Click(sender, e); // Reuse click logic
-      e.Handled = true; // Prevent double-firing
- }
+        {
+  this.LogUserAction("ButtonTouched", "CategoryButton");
+            CategoryButton_Click(sender, e);
+e.Handled = true;
+        }
 
         private void Frame_MouseDown(object sender, MouseButtonEventArgs e)
-        {
+{
             if ((sender as FrameworkElement)?.DataContext is FrameModel clickedFrame)
-            {
-                foreach (var frame in _allFrames)
-                {
-                    frame.IsSelected = false;
-                }
+        {
+      this.LogUserAction("FrameSelected", $"{clickedFrame.Category} - {Path.GetFileNameWithoutExtension(clickedFrame.ImageFilePath)}");
+      this.LogInfo($"User selected frame: {clickedFrame.ImageFilePath}");
 
-                clickedFrame.IsSelected = true;
-                _selectedFrame = clickedFrame;
-                SelectButtonVisibility = Visibility.Visible;
-    
-   e.Handled = true; // ✅ Prevent event bubbling
-   }
-  }
-
-        // ✅ Touch event handler for frame selection
-     private void Frame_TouchDown(object sender, TouchEventArgs e)
-  {
-    if ((sender as FrameworkElement)?.DataContext is FrameModel clickedFrame)
-            {
-    foreach (var frame in _allFrames)
-            {
-     frame.IsSelected = false;
+              foreach (var frame in _allFrames)
+    {
+       frame.IsSelected = false;
        }
 
-clickedFrame.IsSelected = true;
-    _selectedFrame = clickedFrame;
-  SelectButtonVisibility = Visibility.Visible;
-         }
+       clickedFrame.IsSelected = true;
+         _selectedFrame = clickedFrame;
+        SelectButtonVisibility = Visibility.Visible;
     
-   e.Handled = true; // Prevent double-firing
- }
-
-        private void SelectButton_Click(object sender, RoutedEventArgs e)
-      {
-      if (_selectedFrame != null && NavigationService != null)
-    {
-    // ✅ Store selected frame information in SessionManager
-         SessionManager.SelectedFrameName = Path.GetFileNameWithoutExtension(_selectedFrame.ImageFilePath);
-       SessionManager.SelectedFrameCategory = _selectedFrame.Category;
-  SessionManager.SelectedFramePath = _selectedFrame.ImageFilePath;
-       
-         // Add frame to frames used list
-    var framesUsed = new List<string>();
-       if (!string.IsNullOrEmpty(_selectedFrame.ImageFilePath))
-       {
-       framesUsed.Add(Path.GetFileNameWithoutExtension(_selectedFrame.ImageFilePath));
+ e.Handled = true;
+            }
       }
-          SessionManager.FramesUsed = framesUsed;
 
-       NavigationService.Navigate(new PhotoSessionView(_selectedFrame));
-     }
-       
-  e.Handled = true; // ✅ Prevent event bubbling
-        }
+        private void Frame_TouchDown(object sender, TouchEventArgs e)
+     {
+  if ((sender as FrameworkElement)?.DataContext is FrameModel clickedFrame)
+          {
+       this.LogUserAction("FrameTouched", $"{clickedFrame.Category} - {Path.GetFileNameWithoutExtension(clickedFrame.ImageFilePath)}");
 
-        // ✅ Touch event handler for select button
-   private void SelectButton_TouchDown(object sender, TouchEventArgs e)
+       foreach (var frame in _allFrames)
+       {
+         frame.IsSelected = false;
+                }
+
+     clickedFrame.IsSelected = true;
+                _selectedFrame = clickedFrame;
+      SelectButtonVisibility = Visibility.Visible;
+            }
+    
+       e.Handled = true;
+    }
+
+    private void SelectButton_Click(object sender, RoutedEventArgs e)
         {
-    SelectButton_Click(sender, e); // Reuse click logic
-      e.Handled = true; // Prevent double-firing
+this.LogUserAction("ButtonClicked", "SelectButton");
+
+            if (_selectedFrame != null && NavigationService != null)
+            {
+     try
+                {
+ string frameName = Path.GetFileNameWithoutExtension(_selectedFrame.ImageFilePath);
+            this.LogSessionEvent("FrameSelected", $"Category: {_selectedFrame.Category}, Frame: {frameName}");
+         this.LogInfo($"✅ Frame selected for session:");
+         this.LogInfo($"   Category: {_selectedFrame.Category}");
+     this.LogInfo($"   Frame: {frameName}");
+    this.LogInfo($"   Path: {_selectedFrame.ImageFilePath}");
+
+          SessionManager.SelectedFrameName = frameName;
+        SessionManager.SelectedFrameCategory = _selectedFrame.Category;
+       SessionManager.SelectedFramePath = _selectedFrame.ImageFilePath;
+       
+       var framesUsed = new List<string>();
+    if (!string.IsNullOrEmpty(_selectedFrame.ImageFilePath))
+        {
+   framesUsed.Add(frameName);
         }
+        SessionManager.FramesUsed = framesUsed;
+
+     this.LogInfo("Navigating to PhotoSessionView");
+      NavigationService.Navigate(new PhotoSessionView(_selectedFrame));
+     }
+       catch (Exception ex)
+         {
+this.LogError("Failed to navigate to PhotoSessionView", ex);
+           MessageBox.Show($"Error navigating to photo session: {ex.Message}",
+     "Navigation Error", MessageBoxButton.OK, MessageBoxImage.Error);
+         }
+            }
+   else
+         {
+            if (_selectedFrame == null)
+         {
+            this.LogWarning("Select button clicked but no frame selected");
+       }
+         if (NavigationService == null)
+        {
+            this.LogWarning("NavigationService is null");
+                }
+     }
+     
+      e.Handled = true;
+        }
+
+        private void SelectButton_TouchDown(object sender, TouchEventArgs e)
+        {
+          this.LogUserAction("ButtonTouched", "SelectButton");
+        SelectButton_Click(sender, e);
+            e.Handled = true;
+}
 
         private void FrameScrollViewer_PreviewMouseWheel(object sender, MouseWheelEventArgs e)
-        {
-            // Enable horizontal scrolling with mouse wheel
-            if (sender is ScrollViewer scrollViewer)
+   {
+ if (sender is ScrollViewer scrollViewer)
             {
-                scrollViewer.ScrollToHorizontalOffset(scrollViewer.HorizontalOffset - e.Delta);
-                e.Handled = true;
-            }
+     scrollViewer.ScrollToHorizontalOffset(scrollViewer.HorizontalOffset - e.Delta);
+        e.Handled = true;
+       }
         }
 
         /// <summary>
@@ -426,10 +506,14 @@ clickedFrame.IsSelected = true;
         /// </summary>
         public void ReloadFrames()
         {
-            _allFrames.Clear();
+            this.LogInfo("🔄 Reloading frames...");
+
+_allFrames.Clear();
             FilteredFrames.Clear();
-            Categories.Clear();
+     Categories.Clear();
             LoadFrames();
-        }
+
+            this.LogInfo("✅ Frames reloaded");
+     }
     }
 }

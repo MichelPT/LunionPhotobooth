@@ -78,6 +78,61 @@
                 </Grid>
             </Grid>
         </Border>
+
+         <!-- ✅ Loading Overlay (shown during filter processing) -->
+        <Grid x:Name="LoadingOverlay" 
+     Visibility="Collapsed"
+   Background="#CC000000"
+     Panel.ZIndex="9999">
+  <StackPanel HorizontalAlignment="Center" 
+      VerticalAlignment="Center">
+      <!-- Spinning Loading Indicator -->
+        <Grid Width="200" Height="200" Margin="0,0,0,30">
+        <Ellipse Stroke="#FFAF3925" StrokeThickness="3" Opacity="0.3"/>
+     <Ellipse x:Name="LoadingSpinner" 
+              Stroke="#FFAF3925" 
+       StrokeThickness="3"
+          StrokeDashArray="50 50"
+         RenderTransformOrigin="0.5,0.5">
+             <Ellipse.RenderTransform>
+               <RotateTransform x:Name="SpinnerRotation" Angle="0"/>
+       </Ellipse.RenderTransform>
+         <Ellipse.Triggers>
+ <EventTrigger RoutedEvent="Loaded">
+      <BeginStoryboard>
+        <Storyboard RepeatBehavior="Forever">
+                <DoubleAnimation Storyboard.TargetName="SpinnerRotation"
+     Storyboard.TargetProperty="Angle"
+                 From="0" To="360"
+         Duration="0:0:1"/>
+      </Storyboard>
+ </BeginStoryboard>
+    </EventTrigger>
+           </Ellipse.Triggers>
+ </Ellipse>
+     </Grid>
+        
+    <!-- Loading Text -->
+           <TextBlock Text="✨ Applying Filter..."
+        FontSize="32"
+      FontWeight="Bold"
+ Foreground="White"
+      TextAlignment="Center"
+ Margin="0,0,0,10">
+      <TextBlock.FontFamily>
+         <FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</FontFamily>
+            </TextBlock.FontFamily>
+    </TextBlock>
+           <TextBlock Text="Please wait a moment"
+            FontSize="18"
+   Foreground="#CCCCCC"
+         TextAlignment="Center">
+   <TextBlock.FontFamily>
+        <FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</FontFamily>
+         </TextBlock.FontFamily>
+   </TextBlock>
+        </StackPanel>
+        </Grid>
     </Grid>
 </Page>
 

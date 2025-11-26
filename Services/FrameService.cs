@@ -1,4 +1,5 @@
 ﻿// Services/FrameService.cs - UPDATED VERSION with active frame filtering
+using PhotoboothApp.Extensions;
 using PhotoboothApp.Views.SelectFrame;
 using System;
 using System.Collections.Generic;
@@ -27,6 +28,9 @@ namespace PhotoboothApp.Services
             WriteIndented = true
         };
 
+        // Logger context for service
+        private readonly object _loggerContext = new object();
+
         public static FrameService Instance
         {
             get
@@ -45,7 +49,7 @@ namespace PhotoboothApp.Services
         private FrameService()
         {
             _httpClient = new HttpClient();
-            _baseUrl = "http://localhost:5000/api/frames"; // Change to your backend URL
+            _baseUrl = "http://localhost:5000/api/frames";
 
             // Get the application directory
             string appPath = AppDomain.CurrentDomain.BaseDirectory;
@@ -56,6 +60,8 @@ namespace PhotoboothApp.Services
             {
                 Directory.CreateDirectory(_framesPath);
             }
+
+            _loggerContext.LogInfo($"FrameService initialized - Frames path: {_framesPath}");
         }
 
         public event EventHandler<DownloadProgressEventArgs>? DownloadProgress;
@@ -73,11 +79,7 @@ namespace PhotoboothApp.Services
                 OnProgressChanged("Memeriksa file lokal...", 0, 0);
                 var localFiles = GetLocalFilesList();
 
-                Console.WriteLine($"[FrameService] Found {localFiles.Count} local files");
-                foreach (var file in localFiles)
-                {
-                    Console.WriteLine($"  - {file.Name} ({file.Size} bytes)");
-                }
+                _loggerContext.LogInfo($"Found {localFiles.Count} local files");
 
                 // Step 2: Call sync endpoint
                 OnProgressChanged("Memeriksa pembaruan dari server...", 10, 100);
@@ -87,10 +89,9 @@ namespace PhotoboothApp.Services
                     LocalFiles = localFiles
                 };
 
-                // FIXED: Use camelCase JSON serialization
+                // Use camelCase JSON serialization
                 var jsonContent = JsonSerializer.Serialize(syncRequest, _jsonOptions);
-                Console.WriteLine($"[FrameService] Sending sync request JSON:");
-                Console.WriteLine(jsonContent);
+                _loggerContext.LogInfo("Sending sync request to server");
 
                 var httpContent = new StringContent(jsonContent, Encoding.UTF8, "application/json");
 
@@ -99,36 +100,35 @@ namespace PhotoboothApp.Services
                 if (!syncResponse.IsSuccessStatusCode)
                 {
                     var errorContent = await syncResponse.Content.ReadAsStringAsync();
-                    Console.WriteLine($"[FrameService] Sync failed with status: {syncResponse.StatusCode}");
-                    Console.WriteLine($"[FrameService] Error response: {errorContent}");
+                    _loggerContext.LogError($"Sync failed with status: {syncResponse.StatusCode}");
+                    _loggerContext.LogError($"Error response: {errorContent}");
 
                     result.Success = false;
-                    result.ErrorMessage = $"Gagal memeriksa sinkronisasi: {syncResponse.StatusCode}\nDetail: {errorContent}";
+                    result.ErrorMessage = $"Gagal memeriksa sinkronisasi: {syncResponse.StatusCode}";
                     return result;
                 }
 
                 var syncContent = await syncResponse.Content.ReadAsStringAsync();
-                Console.WriteLine($"[FrameService] Sync response received:");
-                Console.WriteLine(syncContent);
-
                 var syncResult = JsonSerializer.Deserialize<SyncApiResponse>(syncContent, _jsonOptions);
 
                 if (syncResult?.Data == null)
                 {
+                    _loggerContext.LogError("Failed to deserialize sync response");
                     result.Success = false;
                     result.ErrorMessage = "Gagal membaca response sync";
                     return result;
                 }
 
-                Console.WriteLine($"[FrameService] Sync result:");
-                Console.WriteLine($"  - Files to download: {syncResult.Data.FilesToDownload.Count}");
-                Console.WriteLine($"  - Files to delete: {syncResult.Data.FilesToDelete.Count}");
-                Console.WriteLine($"  - Is up to date: {syncResult.Data.IsUpToDate}");
+                _loggerContext.LogInfo($"Sync result:");
+                _loggerContext.LogInfo($"  Files to download: {syncResult.Data.FilesToDownload.Count}");
+                _loggerContext.LogInfo($"  Files to delete: {syncResult.Data.FilesToDelete.Count}");
+                _loggerContext.LogInfo($"  Is up to date: {syncResult.Data.IsUpToDate}");
 
                 // Step 3: Check if up-to-date
                 if (syncResult.Data.IsUpToDate)
                 {
                     OnProgressChanged("Semua frame sudah up-to-date!", 100, 100);
+                    _loggerContext.LogInfo("✅ All frames are up-to-date");
                     result.Success = true;
                     result.Message = "Semua frame sudah up-to-date!";
                     return result;
@@ -143,12 +143,12 @@ namespace PhotoboothApp.Services
                         if (File.Exists(filePath))
                         {
                             File.Delete(filePath);
-                            Console.WriteLine($"[FrameService] Deleted: {fileName}");
+                            _loggerContext.LogInfo($"Deleted: {fileName}");
                         }
                     }
                     catch (Exception ex)
                     {
-                        Console.WriteLine($"[FrameService] Failed to delete {fileName}: {ex.Message}");
+                        _loggerContext.LogWarning($"Failed to delete {fileName}: {ex.Message}");
                     }
                 }
 
@@ -168,7 +168,7 @@ namespace PhotoboothApp.Services
                         OnProgressChanged($"Mengunduh: {fileName}",
                             10 + (currentFile * 80 / totalFiles), 100);
 
-                        Console.WriteLine($"[FrameService] Downloading {currentFile}/{totalFiles}: {fileName}");
+                        _loggerContext.LogInfo($"Downloading {currentFile}/{totalFiles}: {fileName}");
 
                         // Determine if it's metadata or image based on extension
                         if (fileName.EndsWith(".json", StringComparison.OrdinalIgnoreCase))
@@ -186,7 +186,7 @@ namespace PhotoboothApp.Services
                                 {
                                     await File.WriteAllTextAsync(filePath, metadataJson.Data);
                                     result.DownloadedFiles.Add(filePath);
-                                    Console.WriteLine($"[FrameService] Downloaded metadata: {fileName}");
+                                    _loggerContext.LogInfo($"✅ Downloaded metadata: {fileName}");
                                 }
                             }
                         }
@@ -196,13 +196,13 @@ namespace PhotoboothApp.Services
                             var imageUrl = $"{_baseUrl}/download/image?fileName={Uri.EscapeDataString(fileName)}";
                             await DownloadFileAsync(imageUrl, filePath);
                             result.DownloadedFiles.Add(filePath);
-                            Console.WriteLine($"[FrameService] Downloaded image: {fileName}");
+                            _loggerContext.LogInfo($"✅ Downloaded image: {fileName}");
                         }
                     }
                     catch (Exception ex)
                     {
                         result.FailedFiles.Add($"{fileToSync.Name}: {ex.Message}");
-                        Console.WriteLine($"[FrameService] Failed to download {fileToSync.Name}: {ex.Message}");
+                        _loggerContext.LogError($"Failed to download {fileToSync.Name}", ex);
                     }
                 }
 
@@ -212,14 +212,16 @@ namespace PhotoboothApp.Services
                     ? $"Berhasil mengunduh {result.DownloadedFiles.Count} file baru"
                     : "Semua frame sudah up-to-date!";
 
+                _loggerContext.LogInfo($"✅ Download complete: {result.Message}");
+                _loggerContext.LogSessionEvent("FramesDownloaded", $"{result.DownloadedFiles.Count} files");
+
                 return result;
             }
             catch (Exception ex)
             {
                 result.Success = false;
-                result.ErrorMessage = $"Error: {ex.Message}\nStack: {ex.StackTrace}";
-                Console.WriteLine($"[FrameService] Error: {ex.Message}");
-                Console.WriteLine($"[FrameService] Stack trace: {ex.StackTrace}");
+                result.ErrorMessage = $"Error: {ex.Message}";
+                _loggerContext.LogError("Error during frame download", ex);
                 return result;
             }
         }
@@ -227,81 +229,81 @@ namespace PhotoboothApp.Services
         /// <summary>
         /// Get list of local files with their metadata for sync
         /// </summary>
-        private List<LocalFileInfo> GetLocalFilesList()
+     private List<LocalFileInfo> GetLocalFilesList()
         {
-            var localFiles = new List<LocalFileInfo>();
+    var localFiles = new List<LocalFileInfo>();
 
-            if (!Directory.Exists(_framesPath))
-                return localFiles;
+   if (!Directory.Exists(_framesPath))
+      return localFiles;
 
-            var files = Directory.GetFiles(_framesPath);
+   var files = Directory.GetFiles(_framesPath);
 
-            foreach (var filePath in files)
-            {
-                try
-                {
-                    var fileInfo = new FileInfo(filePath);
-                    var fileName = Path.GetFileName(filePath);
+      foreach (var filePath in files)
+   {
+ try
+     {
+  var fileInfo = new FileInfo(filePath);
+   var fileName = Path.GetFileName(filePath);
 
-                    localFiles.Add(new LocalFileInfo
-                    {
-                        Name = fileName,
-                        Size = fileInfo.Length,
-                        LastModified = fileInfo.LastWriteTimeUtc
-                    });
-                }
-                catch
-                {
-                    // Skip files that can't be accessed
-                }
-            }
+   localFiles.Add(new LocalFileInfo
+      {
+   Name = fileName,
+    Size = fileInfo.Length,
+      LastModified = fileInfo.LastWriteTimeUtc
+  });
+       }
+   catch
+     {
+    // Skip files that can't be accessed
+        }
+     }
 
-            return localFiles;
+  return localFiles;
         }
 
         /// <summary>
         /// Download a single file
-        /// </summary>
+/// </summary>
         private async Task DownloadFileAsync(string url, string filePath)
-        {
-            var response = await _httpClient.GetAsync(url);
-            response.EnsureSuccessStatusCode();
+     {
+     var response = await _httpClient.GetAsync(url);
+    response.EnsureSuccessStatusCode();
 
-            var fileBytes = await response.Content.ReadAsByteArrayAsync();
-            await File.WriteAllBytesAsync(filePath, fileBytes);
+      var fileBytes = await response.Content.ReadAsByteArrayAsync();
+   await File.WriteAllBytesAsync(filePath, fileBytes);
         }
 
         /// <summary>
-        /// Get all ACTIVE frames from server and match with local files
-        /// ONLY returns frames that exist locally AND are active on server
-        /// </summary>
-        public async Task<List<LocalFrame>> GetLocalFramesAsync()
-        {
-            var frames = new List<LocalFrame>();
+  /// Get all ACTIVE frames from server and match with local files
+ /// ONLY returns frames that exist locally AND are active on server
+  /// </summary>
+    public async Task<List<LocalFrame>> GetLocalFramesAsync()
+    {
+var frames = new List<LocalFrame>();
 
-            try
-            {
-                // Step 1: Get ACTIVE frames from backend
-                Console.WriteLine("[FrameService] Fetching active frames from server...");
-                var response = await _httpClient.GetAsync($"{_baseUrl}?includeInactive=false");
+try
+    {
+       // Step 1: Get ACTIVE frames from backend
+    _loggerContext.LogInfo("Fetching active frames from server...");
+       var response = await _httpClient.GetAsync($"{_baseUrl}?includeInactive=false");
 
-                if (!response.IsSuccessStatusCode)
-                {
-                    Console.WriteLine($"[FrameService] Failed to fetch active frames: {response.StatusCode}");
-                    // Fallback to local-only mode
-                    return GetLocalFrames();
-                }
+    if (!response.IsSuccessStatusCode)
+  {
+  _loggerContext.LogWarning($"Failed to fetch active frames: {response.StatusCode}");
+  // Fallback to local-only mode
+     return GetLocalFrames();
+      }
 
-                var content = await response.Content.ReadAsStringAsync();
-                var apiResponse = JsonSerializer.Deserialize<ApiResponse>(content, _jsonOptions);
+   var content = await response.Content.ReadAsStringAsync();
+  var apiResponse = JsonSerializer.Deserialize<ApiResponse>(content, _jsonOptions);
 
-                if (apiResponse?.Data == null || apiResponse.Data.Count == 0)
-                {
-                    Console.WriteLine("[FrameService] No active frames found on server");
-                    return frames;
-                }
+    if (apiResponse?.Data == null || apiResponse.Data.Count == 0)
+       {
+ _loggerContext.LogWarning("No active frames found on server");
+  return frames;
+   }
 
-                Console.WriteLine($"[FrameService] Found {apiResponse.Data.Count} active frames on server");
+    _loggerContext.LogInfo($"Found {apiResponse.Data.Count} active frames on server");
 
                 // Step 2: Build set of active frame filenames
                 var activeFrameImages = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
@@ -311,14 +313,13 @@ namespace PhotoboothApp.Services
                     {
                         var imageName = Path.GetFileName(frame.ImageUrl);
                         activeFrameImages.Add(imageName);
-                        Console.WriteLine($"[FrameService] Active frame image: {imageName}");
                     }
                 }
 
                 // Step 3: Check local files and only include those that match active frames
                 if (!Directory.Exists(_framesPath))
                 {
-                    Console.WriteLine("[FrameService] Frames directory does not exist");
+                    _loggerContext.LogWarning("Frames directory does not exist");
                     return frames;
                 }
 
@@ -333,7 +334,6 @@ namespace PhotoboothApp.Services
                     // ONLY include if this image belongs to an active frame
                     if (!activeFrameImages.Contains(imageFileName))
                     {
-                        Console.WriteLine($"[FrameService] Skipping inactive/deleted frame: {imageFileName}");
                         continue;
                     }
 
@@ -356,102 +356,105 @@ namespace PhotoboothApp.Services
                                     MetadataPath = metadataPath,
                                     Metadata = metadata
                                 });
-                                Console.WriteLine($"[FrameService] Loaded active frame: {metadata.Name}");
                             }
                         }
                         catch (Exception ex)
                         {
-                            Console.WriteLine($"[FrameService] Failed to parse metadata for {fileName}: {ex.Message}");
+                            _loggerContext.LogWarning($"Failed to parse metadata for {fileName}: {ex.Message}");
                         }
                     }
                 }
 
-                Console.WriteLine($"[FrameService] Total active frames loaded: {frames.Count}");
+                _loggerContext.LogInfo($"✅ Loaded {frames.Count} active frames");
                 return frames;
             }
             catch (Exception ex)
             {
-                Console.WriteLine($"[FrameService] Error fetching active frames: {ex.Message}");
+                _loggerContext.LogError("Error fetching active frames", ex);
                 // Fallback to local-only mode
                 return GetLocalFrames();
             }
         }
 
         /// <summary>
-        /// Get all local frames (OLD METHOD - now private, used as fallback only)
-        /// This does NOT filter by active status
-        /// </summary>
-        private List<LocalFrame> GetLocalFrames()
-        {
-            var frames = new List<LocalFrame>();
+    /// Get all local frames (OLD METHOD - now private, used as fallback only)
+     /// This does NOT filter by active status
+    /// </summary>
+   private List<LocalFrame> GetLocalFrames()
+     {
+var frames = new List<LocalFrame>();
 
-            if (!Directory.Exists(_framesPath))
-                return frames;
+if (!Directory.Exists(_framesPath))
+     return frames;
 
-            var imageFiles = Directory.GetFiles(_framesPath, "*.png")
-                .Concat(Directory.GetFiles(_framesPath, "*.jpg"))
-                .Concat(Directory.GetFiles(_framesPath, "*.jpeg"));
+ var imageFiles = Directory.GetFiles(_framesPath, "*.png")
+.Concat(Directory.GetFiles(_framesPath, "*.jpg"))
+      .Concat(Directory.GetFiles(_framesPath, "*.jpeg"));
 
-            foreach (var imagePath in imageFiles)
-            {
-                var fileName = Path.GetFileNameWithoutExtension(imagePath);
-                var metadataPath = Path.Combine(_framesPath, $"{fileName}.json");
+       foreach (var imagePath in imageFiles)
+ {
+      var fileName = Path.GetFileNameWithoutExtension(imagePath);
+    var metadataPath = Path.Combine(_framesPath, $"{fileName}.json");
 
-                if (File.Exists(metadataPath))
-                {
-                    try
-                    {
-                        var metadata = JsonSerializer.Deserialize<FrameMetadata>(
-                            File.ReadAllText(metadataPath), _jsonOptions);
+    if (File.Exists(metadataPath))
+       {
+try
+    {
+  var metadata = JsonSerializer.Deserialize<FrameMetadata>(
+File.ReadAllText(metadataPath), _jsonOptions);
 
-                        if (metadata != null)
-                        {
-                            frames.Add(new LocalFrame
-                            {
-                                Name = metadata.Name ?? fileName,
-                                ImagePath = imagePath,
-                                MetadataPath = metadataPath,
-                                Metadata = metadata
-                            });
-                        }
-                    }
-                    catch
-                    {
-                        // Skip frames with invalid metadata
-                    }
-                }
-            }
+   if (metadata != null)
+  {
+   frames.Add(new LocalFrame
+      {
+      Name = metadata.Name ?? fileName,
+ImagePath = imagePath,
+       MetadataPath = metadataPath,
+  Metadata = metadata
+      });
+    }
+  }
+  catch
+       {
+// Skip frames with invalid metadata
+  }
+       }
+ }
 
-            return frames;
+     _loggerContext.LogInfo($"Fallback: Loaded {frames.Count} local frames (without active filter)");
+     return frames;
         }
 
-        /// <summary>
+  /// <summary>
         /// Check if frames need updating
-        /// </summary>
-        public async Task<bool> NeedsUpdateAsync()
-        {
-            try
-            {
-                var localFiles = GetLocalFilesList();
+   /// </summary>
+  public async Task<bool> NeedsUpdateAsync()
+ {
+       try
+   {
+   var localFiles = GetLocalFilesList();
 
-                var syncRequest = new SyncRequest { LocalFiles = localFiles };
-                var jsonContent = JsonSerializer.Serialize(syncRequest, _jsonOptions);
-                var httpContent = new StringContent(jsonContent, Encoding.UTF8, "application/json");
+  var syncRequest = new SyncRequest { LocalFiles = localFiles };
+      var jsonContent = JsonSerializer.Serialize(syncRequest, _jsonOptions);
+     var httpContent = new StringContent(jsonContent, Encoding.UTF8, "application/json");
 
-                var response = await _httpClient.PostAsync($"{_baseUrl}/sync", httpContent);
+      var response = await _httpClient.PostAsync($"{_baseUrl}/sync", httpContent);
 
-                if (!response.IsSuccessStatusCode)
-                    return false;
+ if (!response.IsSuccessStatusCode)
+  return false;
 
-                var content = await response.Content.ReadAsStringAsync();
-                var syncResult = JsonSerializer.Deserialize<SyncApiResponse>(content, _jsonOptions);
+var content = await response.Content.ReadAsStringAsync();
+  var syncResult = JsonSerializer.Deserialize<SyncApiResponse>(content, _jsonOptions);
 
-                return syncResult?.Data?.IsUpToDate == false;
-            }
-            catch
-            {
-                return false;
-            }
+      bool needsUpdate = syncResult?.Data?.IsUpToDate == false;
+  _loggerContext.LogInfo($"Update check: {(needsUpdate ? "Updates available" : "Up-to-date")}");
+       return needsUpdate;
+   }
+  catch (Exception ex)
+     {
+   _loggerContext.LogError("Error checking for updates", ex);
+    return false;
+  }
         }
 
         private void OnProgressChanged(string message, int current, int total)

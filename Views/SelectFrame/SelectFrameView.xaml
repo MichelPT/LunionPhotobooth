@@ -135,10 +135,9 @@
                 <!-- Scrollable Frame List (Touch-optimized, no scrollbar) -->
                 <ScrollViewer x:Name="FrameScrollViewer"
                   VerticalScrollBarVisibility="Disabled"
-                  HorizontalScrollBarVisibility="Hidden"
+                  HorizontalScrollBarVisibility="Visible"
                   PanningMode="HorizontalOnly"
                   CanContentScroll="False"
-                  PreviewMouseWheel="FrameScrollViewer_PreviewMouseWheel"
                   Margin="0,50,0,30">
                     <ItemsControl ItemsSource="{Binding FilteredFrames}">
                         <ItemsControl.ItemsPanel>

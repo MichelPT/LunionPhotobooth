@@ -1,4 +1,5 @@
-﻿using PhotoboothApp.Views.TimerAttention;
+﻿using PhotoboothApp.Extensions;
+using PhotoboothApp.Views.TimerAttention;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -24,21 +25,48 @@ namespace PhotoboothApp.Views.Procedures
         public ProceduresView()
         {
             InitializeComponent();
+            this.Loaded += ProceduresView_Loaded;
+
+            this.LogInfo("ProceduresView created");
         }
-        
+
+        private void ProceduresView_Loaded(object sender, RoutedEventArgs e)
+        {
+            this.LogInfo("📋 ProceduresView loading...");
+            this.LogSessionEvent("PageLoaded", "ProceduresView");
+        }
+
         private void NextButton_Click(object sender, RoutedEventArgs e)
         {
-            // Navigasi ke halaman pemilihan frame
-            this.NavigationService?.Navigate(new TimerAttentionView());
-            
-            e.Handled = true; // ✅ Prevent event bubbling
+            this.LogUserAction("ButtonClicked", "NextButton");
+            this.LogInfo("User proceeding from procedures to timer attention");
+
+            try
+            {
+                if (this.NavigationService != null)
+                {
+                    this.LogInfo("Navigating to TimerAttentionView");
+                    this.NavigationService.Navigate(new TimerAttentionView());
+                }
+                else
+                {
+                    this.LogWarning("NavigationService is null, cannot navigate");
+                }
+            }
+            catch (Exception ex)
+            {
+                this.LogError("Failed to navigate to TimerAttentionView", ex);
+                MessageBox.Show($"Error navigating: {ex.Message}", "Navigation Error",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+
+            e.Handled = true;
         }
-        
-        // ✅ Touch event handler for Next button
+
         private void NextButton_TouchDown(object sender, TouchEventArgs e)
         {
-            NextButton_Click(sender, e); // Reuse click logic
-            e.Handled = true; // Prevent double-firing
+            this.LogUserAction("ButtonTouched", "NextButton");
+            e.Handled = true;
         }
     }
 }

@@ -1,7 +1,7 @@
 ﻿LunionPhotobooth
 
 
-winexe
+exe
 C#
 .cs
 C:\Projects\lunionphotobooth-app\obj\Debug\net8.0-windows\
@@ -12,7 +12,7 @@ TRACE;DEBUG;NET;NET8_0;NETCOREAPP;WINDOWS;WINDOWS7_0;NET5_0_OR_GREATER;NET6_0_OR
 C:\Projects\lunionphotobooth-app\App.xaml
 14497702817
 1915225242
-41896605333
+431736791383
 204-597134902
 MainWindow.xaml;Views\DownloadFramesWindow\DownloadFramesWindow.xaml;Views\Edit\EditView.xaml;Views\Idle\IdleView.xaml;Views\Payment\PaymentView.xaml;Views\PhotoSession\PhotoSession.xaml;Views\PrintingAmount\PrintingAmount.xaml;Views\Procedures\ProceduresView.xaml;Views\QRCodeDownload\QRCodeDownloadView.xaml;Views\SelectFrame\SelectFrameView.xaml;Views\SendAndPrint\SendAndPrintView.xaml;Views\SuccessPayment\SuccessPayment.xaml;Views\TimerAttention\TimerAttentionView.xaml;Views\Voucher\VoucherPage.xaml;
 

@@ -6,7 +6,7 @@
   <!-- Style PlainImageButtonStyle -->
   <Style x:Key="PlainImageButtonStyle" TargetType="Button">
             <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
+<Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Cursor" Value="Hand"/>
     <Setter Property="Template">
       <Setter.Value>
@@ -14,23 +14,23 @@
      <ContentPresenter/>
        </ControlTemplate>
        </Setter.Value>
-            </Setter>
+          </Setter>
         </Style>
 
         <!-- Style for Transparent Slot Buttons -->
-     <Style x:Key="TransparentSlotButtonStyle" TargetType="Button">
-        <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderThickness" Value="0"/>
+  <Style x:Key="TransparentSlotButtonStyle" TargetType="Button">
+      <Setter Property="Background" Value="Transparent"/>
+<Setter Property="BorderThickness" Value="0"/>
    <Setter Property="Cursor" Value="Hand"/>
        <Setter Property="Template">
     <Setter.Value>
-     <ControlTemplate TargetType="Button">
+ <ControlTemplate TargetType="Button">
      <Border Background="{TemplateBinding Background}" 
-            BorderThickness="5" 
+         BorderThickness="5" 
       BorderBrush="Transparent"
   x:Name="ButtonBorder">
-      <ContentPresenter/>
-       </Border>
+   <ContentPresenter/>
+ </Border>
      <ControlTemplate.Triggers>
   <DataTrigger Binding="{Binding IsSelected}" Value="True">
         <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="#FFFF00"/>
@@ -42,13 +42,21 @@
          </Trigger>
              <Trigger Property="IsPressed" Value="True">
       <Setter TargetName="ButtonBorder" Property="Background" Value="#60FFFFFF"/>
-         <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="#FF00FF00"/>
+ <Setter TargetName="ButtonBorder" Property="BorderBrush" Value="#FF00FF00"/>
    </Trigger>
 </ControlTemplate.Triggers>
           </ControlTemplate>
      </Setter.Value>
       </Setter>
         </Style>
+  
+        <!-- ✅ NEW: Loading Animation Style -->
+      <Storyboard x:Key="SpinAnimation" RepeatBehavior="Forever">
+    <DoubleAnimation Storyboard.TargetName="LoadingSpinnerRotation"
+               Storyboard.TargetProperty="Angle"
+             From="0" To="360"
+    Duration="0:0:1"/>
+        </Storyboard>
     </Page.Resources>
 
     <!-- Grid Utama -->
@@ -90,83 +98,93 @@
                Height="{Binding SelectedFrame.TemplatePath.PixelHeight}">
 
     <!-- Layer 1: Photo Slot Images (Behind) -->
-      <ItemsControl ItemsSource="{Binding PhotoSlots}">
+   <ItemsControl ItemsSource="{Binding PhotoSlots}">
      <ItemsControl.ItemsPanel>
-      <ItemsPanelTemplate>
-       <Canvas/>
-          </ItemsPanelTemplate>
+   <ItemsPanelTemplate>
+  <Canvas/>
+     </ItemsPanelTemplate>
       </ItemsControl.ItemsPanel>
      <ItemsControl.ItemTemplate>
-          <DataTemplate>
- <!-- ✅ Enable high-quality rendering -->
+     <DataTemplate>
+ <!-- ✅ Enable high-quality rendering with rotation support -->
   <Image Source="{Binding Content}" 
-        Stretch="Fill" 
-             Panel.ZIndex="1"
+      Stretch="Fill" 
+      Panel.ZIndex="1"
        RenderOptions.BitmapScalingMode="HighQuality"
 UseLayoutRounding="True"
-             SnapsToDevicePixels="True"/>
-          </DataTemplate>
+         SnapsToDevicePixels="True"
+      RenderTransformOrigin="0.5,0.5">
+   <Image.RenderTransform>
+            <RotateTransform Angle="{Binding Rotation}"/>
+    </Image.RenderTransform>
+   </Image>
+    </DataTemplate>
    </ItemsControl.ItemTemplate>
   <ItemsControl.ItemContainerStyle>
-     <Style TargetType="ContentPresenter">
-   <Setter Property="Canvas.Left" Value="{Binding OriginalX}" />
-          <Setter Property="Canvas.Top" Value="{Binding OriginalY}" />
-       <Setter Property="Width" Value="{Binding OriginalWidth}" />
-           <Setter Property="Height" Value="{Binding OriginalHeight}" />
+   <Style TargetType="ContentPresenter">
+   <!-- ✅ Use OriginalX/Y for template-space positioning -->
+    <Setter Property="Canvas.Left" Value="{Binding OriginalX}" />
+<Setter Property="Canvas.Top" Value="{Binding OriginalY}" />
+      <Setter Property="Width" Value="{Binding OriginalWidth}" />
+      <Setter Property="Height" Value="{Binding OriginalHeight}" />
     <!-- ✅ Enable high-quality rendering at container level -->
    <Setter Property="RenderOptions.BitmapScalingMode" Value="HighQuality"/>
   </Style>
-                </ItemsControl.ItemContainerStyle>
+</ItemsControl.ItemContainerStyle>
   </ItemsControl>
 
-            <!-- Layer 2: Frame Template (Middle) -->
+  <!-- Layer 2: Frame Template (Middle) -->
      <Image x:Name="FramePreviewImage" 
-                  Source="{Binding SelectedFrame.TemplatePath}" 
-       Stretch="Fill"
+     Source="{Binding SelectedFrame.TemplatePath}" 
+    Stretch="Fill"
             IsHitTestVisible="False"
              Panel.ZIndex="10"
     RenderOptions.BitmapScalingMode="HighQuality"
  UseLayoutRounding="True"
          SnapsToDevicePixels="True"/>
 
-       <!-- Layer 3: Transparent Clickable Buttons (On Top) -->
-            <ItemsControl ItemsSource="{Binding PhotoSlots}">
+    <!-- Layer 3: Transparent Clickable Buttons (On Top) -->
+         <ItemsControl ItemsSource="{Binding PhotoSlots}">
       <ItemsControl.ItemsPanel>
       <ItemsPanelTemplate>
-           <Canvas Background="Transparent"/>
+      <Canvas Background="Transparent"/>
         </ItemsPanelTemplate>
-              </ItemsControl.ItemsPanel>
+    </ItemsControl.ItemsPanel>
           <ItemsControl.ItemTemplate>
-    <DataTemplate>
+  <DataTemplate>
    <Button PreviewMouseDown="PhotoSlot_MouseDown"
-              PreviewTouchDown="PhotoSlot_TouchDown"
+  PreviewTouchDown="PhotoSlot_TouchDown"
  Tag="{Binding}"
   Panel.ZIndex="100"
-          Background="Transparent">
-              <!-- Apply style with trigger to hide unfilled slots -->
-         <Button.Style>
+          Background="Transparent"
+          RenderTransformOrigin="0.5,0.5">
+          <!-- Apply style with trigger to hide unfilled slots -->
+   <Button.Style>
   <Style TargetType="Button" BasedOn="{StaticResource TransparentSlotButtonStyle}">
          <Style.Triggers>
            <DataTrigger Binding="{Binding IsFilled}" Value="False">
        <Setter Property="Visibility" Value="Collapsed"/>
-                 <Setter Property="IsEnabled" Value="False"/>
+          <Setter Property="IsEnabled" Value="False"/>
          <Setter Property="IsHitTestVisible" Value="False"/>
     </DataTrigger>
    </Style.Triggers>
    </Style>
-              </Button.Style>
+  </Button.Style>
+                  <Button.RenderTransform>
+          <RotateTransform Angle="{Binding Rotation}"/>
+        </Button.RenderTransform>
           </Button>
  </DataTemplate>
      </ItemsControl.ItemTemplate>
                <ItemsControl.ItemContainerStyle>
-           <Style TargetType="ContentPresenter">
-     <!-- Use OriginalX/Y/Width/Height to match the photo slot positions -->
-              <Setter Property="Canvas.Left" Value="{Binding OriginalX}" />
+      <Style TargetType="ContentPresenter">
+     <!-- Use X/Y/Width/Height (scaled coordinates with rotation) -->
+            <Setter Property="Canvas.Left" Value="{Binding OriginalX}" />
      <Setter Property="Canvas.Top" Value="{Binding OriginalY}" />
-            <Setter Property="Width" Value="{Binding OriginalWidth}" />
-        <Setter Property="Height" Value="{Binding OriginalHeight}" />
+    <Setter Property="Width" Value="{Binding OriginalWidth}" />
+  <Setter Property="Height" Value="{Binding OriginalHeight}" />
         <Setter Property="Panel.ZIndex" Value="100" />
-       </Style>
+    </Style>
          </ItemsControl.ItemContainerStyle>
               </ItemsControl>
                </Grid>
@@ -229,8 +247,51 @@ UseLayoutRounding="True"
           </Button>
        </StackPanel>
            </StackPanel>
-            </Grid>
+     </Grid>
       </Border>
+
+        <!-- ✅ Loading Overlay (shown during initialization) -->
+        <Grid x:Name="LoadingOverlay" 
+    Background="#CC000000"
+   Panel.ZIndex="9999"
+    Visibility="Visible">
+            <StackPanel HorizontalAlignment="Center" 
+         VerticalAlignment="Center">
+      <!-- Spinning Loading Indicator -->
+        <Grid Width="200" Height="200" Margin="0,0,0,30">
+         <Ellipse Stroke="#FFAF3925" StrokeThickness="3" Opacity="0.3"/>
+  <Ellipse x:Name="LoadingSpinner" 
+      Stroke="#FFAF3925" 
+     StrokeThickness="3"
+        StrokeDashArray="50 50"
+     RenderTransformOrigin="0.5,0.5">
+ <Ellipse.RenderTransform>
+        <RotateTransform x:Name="LoadingSpinnerRotation" Angle="0"/>
+         </Ellipse.RenderTransform>
+      </Ellipse>
+   </Grid>
+       
+         <!-- Loading Text -->
+             <TextBlock Text="📸 Preparing Camera..."
+  FontSize="32"
+     FontWeight="Bold"
+  Foreground="White"
+          TextAlignment="Center"
+  Margin="0,0,0,10">
+         <TextBlock.FontFamily>
+  <FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</FontFamily>
+            </TextBlock.FontFamily>
+           </TextBlock>
+<TextBlock Text="Please wait a moment"
+         FontSize="18"
+       Foreground="#CCCCCC"
+      TextAlignment="Center">
+        <TextBlock.FontFamily>
+              <FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</FontFamily>
+        </TextBlock.FontFamily>
+   </TextBlock>
+            </StackPanel>
+        </Grid>
 
     </Grid>
 </Page>

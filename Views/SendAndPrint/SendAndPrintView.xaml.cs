@@ -1,11 +1,12 @@
-﻿using PhotoboothApp.Views.QRCodeDownload;
+﻿using PhotoboothApp.Extensions;
+using PhotoboothApp.Views.QRCodeDownload;
 using System;
 using System.IO;
 using System.Printing;
 using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input; // ✅ Added for TouchEventArgs
+using System.Windows.Input;
 using System.Windows.Media.Imaging;
 using System.Windows.Xps;
 
@@ -16,23 +17,27 @@ namespace PhotoboothApp.Views.SendAndPrint
         private readonly string _finalImagePath;
         private readonly int _printQuantity;
         private PrintQueue? _defaultPrinter;
-        private readonly bool _isTimerExpired; // ✅ NEW: Track if timer expired
+        private readonly bool _isTimerExpired;
 
         public SendAndPrintView(string finalImagePath, int printQuantity = 1)
         {
             InitializeComponent();
             _finalImagePath = finalImagePath;
             _printQuantity = printQuantity;
-            _isTimerExpired = SessionManager.IsTimerExpired; // ✅ NEW: Check timer status
+            _isTimerExpired = SessionManager.IsTimerExpired;
             this.Loaded += Page_Loaded;
             this.Unloaded += Page_Unloaded;
 
-            Console.WriteLine($"📄 SendAndPrintView initialized with {_printQuantity} copies to print");
-            Console.WriteLine($"⏰ Timer expired: {_isTimerExpired}");
+            this.LogInfo($"📄 SendAndPrintView initialized with {_printQuantity} copies");
+            this.LogInfo($"   Image: {Path.GetFileName(_finalImagePath)}");
+            this.LogInfo($"   Timer expired: {_isTimerExpired}");
         }
 
         private void Page_Loaded(object sender, RoutedEventArgs e)
         {
+            this.LogInfo("📄 SendAndPrintView loading...");
+            this.LogSessionEvent("PageLoaded", $"SendAndPrintView - Print: {_printQuantity} copies");
+
             // Load and display the final image
             if (File.Exists(_finalImagePath))
             {
@@ -47,39 +52,59 @@ namespace PhotoboothApp.Views.SendAndPrint
                 bitmap.Freeze();
 
                 FinalImagePreview.Source = bitmap;
-                Console.WriteLine($"✅ Loaded final image: {Path.GetFileName(_finalImagePath)}");
+                this.LogInfo($"✅ Loaded final image: {Path.GetFileName(_finalImagePath)}");
+            }
+            else
+            {
+                this.LogError($"Image file not found: {_finalImagePath}");
             }
 
             // Initialize default printer
             InitializeDefaultPrinter();
-            
+
             // Subscribe to session timer
             SessionManager.TimerTick += OnSessionTimerTick;
-           OnSessionTimerTick(SessionManager.GetRemainingTime());
-          
-      // ✅ NEW: Hide back button if timer expired
-        if (_isTimerExpired && BackButton != null)
-  {
-BackButton.Visibility = Visibility.Collapsed;
-   Console.WriteLine("⏰ Timer expired - Back button hidden");
+            OnSessionTimerTick(SessionManager.GetRemainingTime());
+
+            // ✅ NEW: Hide back button if timer expired
+            if (_isTimerExpired && BackButton != null)
+            {
+                BackButton.Visibility = Visibility.Collapsed;
+                this.LogInfo("⏰ Timer expired - Back button hidden");
             }
         }
 
         private void Page_Unloaded(object sender, RoutedEventArgs e)
         {
-            // Unsubscribe from session timer
-            SessionManager.TimerTick -= OnSessionTimerTick;
+            this.LogInfo("SendAndPrintView unloading...");
+
+            try
+            {
+                SessionManager.TimerTick -= OnSessionTimerTick;
+                this.LogInfo("✅ Unsubscribed from timer events");
+            }
+            catch (Exception ex)
+            {
+                this.LogError("Error during unload", ex);
+            }
         }
 
         private void OnSessionTimerTick(TimeSpan remainingTime)
         {
-            Dispatcher.Invoke(() =>
+            try
             {
-                if (SessionTimerText != null)
+                Dispatcher.Invoke(() =>
                 {
-                    SessionTimerText.Text = remainingTime.ToString(@"mm\:ss");
-                }
-            });
+                    if (SessionTimerText != null)
+                    {
+                        SessionTimerText.Text = remainingTime.ToString(@"mm\\:ss");
+                    }
+                });
+            }
+            catch (Exception ex)
+            {
+                this.LogWarning($"Error updating timer: {ex.Message}");
+            }
         }
 
         private void InitializeDefaultPrinter()
@@ -92,12 +117,18 @@ BackButton.Visibility = Visibility.Collapsed;
 
                 if (_defaultPrinter == null)
                 {
+                    this.LogWarning("No default printer found");
                     MessageBox.Show("No default printer found. Please set a default printer in Windows settings.",
                         "Printer Not Found", MessageBoxButton.OK, MessageBoxImage.Warning);
+                }
+                else
+                {
+                    this.LogInfo($"✅ Default printer: {_defaultPrinter.FullName}");
                 }
             }
             catch (Exception ex)
             {
+                this.LogError("Error initializing printer", ex);
                 MessageBox.Show($"Error initializing printer: {ex.Message}",
                     "Printer Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
@@ -105,8 +136,11 @@ BackButton.Visibility = Visibility.Collapsed;
 
         private async void PrintButton_Click(object sender, RoutedEventArgs e)
         {
+            this.LogUserAction("ButtonClicked", "PrintButton");
+
             if (_defaultPrinter == null)
             {
+                this.LogWarning("Print attempted but no printer available");
                 MessageBox.Show("No printer available. Please check your printer settings.",
                     "Printer Error", MessageBoxButton.OK, MessageBoxImage.Warning);
                 return;
@@ -116,7 +150,8 @@ BackButton.Visibility = Visibility.Collapsed;
             {
                 // ✅ STOP THE TIMER - User clicked print, session is complete
                 SessionManager.StopSessionTimer();
-                Console.WriteLine($"🖨️ Print button clicked - printing {_printQuantity} copies - timer stopped");
+                this.LogInfo($"🖨️ Print button clicked - printing {_printQuantity} copies");
+                this.LogSessionEvent("PrintStarted", $"{_printQuantity} copies to {_defaultPrinter.FullName}");
 
                 // Start printing in background task
                 _ = Task.Run(() =>
@@ -127,6 +162,7 @@ BackButton.Visibility = Visibility.Collapsed;
                     }
                     catch (Exception ex)
                     {
+                        this.LogError("Print job failed", ex);
                         Dispatcher.Invoke(() =>
                         {
                             MessageBox.Show($"Print job failed: {ex.Message}",
@@ -136,22 +172,24 @@ BackButton.Visibility = Visibility.Collapsed;
                 });
 
                 // Navigate immediately without waiting for print to complete
+                this.LogInfo("Navigating to QRCodeDownloadView");
                 this.NavigationService?.Navigate(new QRCodeDownloadView(_finalImagePath));
             }
             catch (Exception ex)
             {
+                this.LogError("Failed to start print", ex);
                 MessageBox.Show($"Failed to start print: {ex.Message}",
                     "Print Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
-            
-            e.Handled = true; // ✅ Prevent event bubbling
+
+            e.Handled = true;
         }
 
         private void PrintImageDirectly()
         {
             if (_defaultPrinter == null || !File.Exists(_finalImagePath)) return;
 
-            Console.WriteLine($"🖨️ Starting print job: {_printQuantity} copies of {Path.GetFileName(_finalImagePath)}");
+            this.LogInfo($"🖨️ Starting print job: {_printQuantity} page(s)");
 
             // Load the image
             BitmapImage bitmap = new BitmapImage();
@@ -161,57 +199,124 @@ BackButton.Visibility = Visibility.Collapsed;
             bitmap.EndInit();
             bitmap.Freeze();
 
-            // Create a DrawingVisual to hold the image
-            System.Windows.Media.DrawingVisual visual = new System.Windows.Media.DrawingVisual();
-            using (System.Windows.Media.DrawingContext context = visual.RenderOpen())
+            var capabilities = _defaultPrinter.GetPrintCapabilities();
+
+            // Get the actual printable area
+            double pageWidth = capabilities.PageImageableArea.ExtentWidth;
+            double pageHeight = capabilities.PageImageableArea.ExtentHeight;
+            double originX = capabilities.PageImageableArea.OriginWidth;
+            double originY = capabilities.PageImageableArea.OriginHeight;
+
+            // Full paper size
+            double paperWidth = _defaultPrinter.UserPrintTicket.PageMediaSize.Width.Value;
+            double paperHeight = _defaultPrinter.UserPrintTicket.PageMediaSize.Height.Value;
+
+            this.LogInfo($"📏 Paper: {paperWidth:F1}x{paperHeight:F1} WPF units");
+            this.LogInfo($"📏 Printable: {pageWidth:F1}x{pageHeight:F1} WPF units");
+            this.LogInfo($"📏 Margins: Left={originX:F1}, Top={originY:F1}");
+            this.LogInfo($"📏 Image: {bitmap.PixelWidth}x{bitmap.PixelHeight} pixels");
+
+            // Calculate scaling
+            //double imageAspectRatio = (double)bitmap.PixelWidth / bitmap.PixelHeight;
+            //double pageAspectRatio = pageWidth / pageHeight;
+
+            //double drawWidth, drawHeight;
+            //if (imageAspectRatio > pageAspectRatio)
+            //{
+            //    drawWidth = pageWidth;
+            //    drawHeight = pageWidth / imageAspectRatio;
+            //}
+            //else
+            //{
+            //    drawHeight = pageHeight;
+            //    drawWidth = pageHeight * imageAspectRatio;
+            //}
+
+            //// Center the image within the PRINTABLE area
+            //double x = originX + (pageWidth - drawWidth) / 2;
+            //double y = originY + (pageHeight - drawHeight) / 2;
+
+            //this.LogInfo($"📐 Scaled: {drawWidth:F1}x{drawHeight:F1}");
+            //this.LogInfo($"📐 Position: ({x:F1}, {y:F1})");
+            // ✅ ADD SAFETY MARGIN: Reduce printable area by 5% to prevent cropping
+            double safetyMarginPercent = 0.99; // Use 95% of printable area
+            double safePrintWidth = pageWidth * safetyMarginPercent;
+            double safePrintHeight = pageHeight * safetyMarginPercent;
+
+            this.LogInfo($"📏 Safe print area (95%): {safePrintWidth:F1}x{safePrintHeight:F1}");
+
+            // Calculate scaling using SAFE print area
+            double imageAspectRatio = (double)bitmap.PixelWidth / bitmap.PixelHeight;
+            double pageAspectRatio = safePrintWidth / safePrintHeight;
+
+            double drawWidth, drawHeight;
+            if (imageAspectRatio > pageAspectRatio)
             {
-                // Get printer's printable area
-                double pageWidth = _defaultPrinter.UserPrintTicket.PageMediaSize.Width.Value;
-                double pageHeight = _defaultPrinter.UserPrintTicket.PageMediaSize.Height.Value;
-
-                // Calculate scaling to fit the page while maintaining aspect ratio
-                double imageAspectRatio = (double)bitmap.PixelWidth / bitmap.PixelHeight;
-                double pageAspectRatio = pageWidth / pageHeight;
-
-                double drawWidth, drawHeight;
-                if (imageAspectRatio > pageAspectRatio)
-                {
-                    // Image is wider - fit to width
-                    drawWidth = pageWidth;
-                    drawHeight = pageWidth / imageAspectRatio;
-                }
-                else
-                {
-                    // Image is taller - fit to height
-                    drawHeight = pageHeight;
-                    drawWidth = pageHeight * imageAspectRatio;
-                }
-
-                // Center the image on the page
-                double x = (pageWidth - drawWidth) / 2;
-                double y = (pageHeight - drawHeight) / 2;
-
-                context.DrawImage(bitmap, new Rect(x, y, drawWidth, drawHeight));
+                drawWidth = safePrintWidth;
+                drawHeight = safePrintWidth / imageAspectRatio;
+            }
+            else
+            {
+                drawHeight = safePrintHeight;
+                drawWidth = safePrintHeight * imageAspectRatio;
             }
 
-            // Print the specified number of copies
-            XpsDocumentWriter writer = PrintQueue.CreateXpsDocumentWriter(_defaultPrinter);
-            
-            for (int i = 0; i < _printQuantity; i++)
+            // Center the image within the FULL printable area
+            double x = originX + (pageWidth - drawWidth) / 2;
+            double y = originY + (pageHeight - drawHeight) / 2;
+
+            this.LogInfo($"📐 Scaled (with 5% safety margin): {drawWidth:F1}x{drawHeight:F1}");
+            this.LogInfo($"📐 Position: ({x:F1}, {y:F1})");
+            this.LogInfo($"📐 Margins from edges: L/R={(pageWidth - drawWidth) / 2:F1}, T/B={(pageHeight - drawHeight) / 2:F1}");
+
+            try
             {
-                try
+                var fixedDoc = new System.Windows.Documents.FixedDocument();
+                fixedDoc.DocumentPaginator.PageSize = new System.Windows.Size(paperWidth, paperHeight);
+
+                // Add multiple pages (one for each copy)
+                for (int i = 0; i < _printQuantity; i++)
                 {
-                    writer.Write(visual);
-                    Console.WriteLine($"  ✅ Printed copy {i + 1}/{_printQuantity}");
+                    var fixedPage = new System.Windows.Documents.FixedPage
+                    {
+                        Width = paperWidth,
+                        Height = paperHeight
+                    };
+
+                    var image = new System.Windows.Controls.Image
+                    {
+                        Source = bitmap,
+                        Width = drawWidth,
+                        Height = drawHeight,
+                        Stretch = System.Windows.Media.Stretch.Uniform // ✅ Maintains aspect ratio
+                    };
+
+                    System.Windows.Documents.FixedPage.SetLeft(image, x);
+                    System.Windows.Documents.FixedPage.SetTop(image, y);
+
+                    fixedPage.Children.Add(image);
+
+                    var pageContent = new System.Windows.Documents.PageContent();
+                    pageContent.Child = fixedPage;
+
+                    fixedDoc.Pages.Add(pageContent);
+
+                    this.LogInfo($"  ✅ Added page {i + 1}/{_printQuantity}");
                 }
-                catch (Exception ex)
-                {
-                    Console.WriteLine($"  ❌ Failed to print copy {i + 1}/{_printQuantity}: {ex.Message}");
-                }
+
+                // Write the entire document at once
+                XpsDocumentWriter writer = PrintQueue.CreateXpsDocumentWriter(_defaultPrinter);
+                writer.Write(fixedDoc);
+
+                this.LogInfo($"🖨️ Print job completed: {_printQuantity} page(s) sent to printer");
+                this.LogSessionEvent("PrintCompleted", $"{_printQuantity} copies sent to {_defaultPrinter.FullName}");
             }
-           
-           Console.WriteLine($"🖨️ Print job completed: {_printQuantity} copies sent to printer");
-         }
+            catch (Exception ex)
+            {
+                this.LogError("Print job failed", ex);
+                throw;
+            }
+        }
 
         // Alternative Method 2: Print using System.Drawing (if you need more control)
         private void PrintImageUsingSystemDrawing()
@@ -267,35 +372,43 @@ BackButton.Visibility = Visibility.Collapsed;
 
         private void BackButton_Click(object sender, RoutedEventArgs e)
         {
-            // ✅ Don't allow going back if timer expired
+            this.LogUserAction("ButtonClicked", "BackButton");
+
+            // Don't allow going back if timer expired
             if (_isTimerExpired)
-   {
-     Console.WriteLine("⏰ Back navigation blocked - timer expired");
-  MessageBox.Show("Session time has expired. Please complete the printing process.",
-    "Session Expired", MessageBoxButton.OK, MessageBoxImage.Information);
-        return;
-   }
-      
-   // Navigate back to the previous page
-    if (NavigationService != null && NavigationService.CanGoBack)
-     {
-    NavigationService.GoBack();
-      }
-            
-            e.Handled = true; // ✅ Prevent event bubbling
-    }
+            {
+                this.LogWarning("Back navigation blocked - timer expired");
+                MessageBox.Show("Session time has expired. Please complete the printing process.",
+                  "Session Expired", MessageBoxButton.OK, MessageBoxImage.Information);
+                return;
+            }
 
-     // ✅ Touch event handlers for SendAndPrintView buttons
-   private void PrintButton_TouchDown(object sender, TouchEventArgs e)
-        {
-            PrintButton_Click(sender, e); // Reuse click logic
-       e.Handled = true; // Prevent double-firing
-   }
+            if (NavigationService != null && NavigationService.CanGoBack)
+            {
+                this.LogInfo("Navigating back from SendAndPrintView");
+                NavigationService.GoBack();
+            }
+            else
+            {
+                this.LogWarning("Cannot navigate back - NavigationService unavailable");
+            }
 
-     private void BackButton_TouchDown(object sender, TouchEventArgs e)
+            e.Handled = true;
+        }
+
+        // ✅ Touch event handlers for SendAndPrintView buttons
+        private void PrintButton_TouchDown(object sender, TouchEventArgs e)
         {
-            BackButton_Click(sender, e); // Reuse click logic
-         e.Handled = true; // Prevent double-firing
+            this.LogUserAction("ButtonTouched", "PrintButton");
+            PrintButton_Click(sender, e);
+            e.Handled = true;
+        }
+
+        private void BackButton_TouchDown(object sender, TouchEventArgs e)
+        {
+            this.LogUserAction("ButtonTouched", "BackButton");
+            BackButton_Click(sender, e);
+            e.Handled = true;
         }
     }
 }
