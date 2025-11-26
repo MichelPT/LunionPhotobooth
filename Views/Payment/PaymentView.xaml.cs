@@ -273,105 +273,209 @@ this.LogInfo("✅ QR code displayed successfully");
         this.LogInfo($"   Max attempts: {MAX_STATUS_CHECK_ATTEMPTS}");
       }
 
-        private async void PaymentStatusTimer_Tick(object? sender, EventArgs e)
-     {
-  if (_paymentCompleted)
-            {
-_paymentStatusTimer?.Stop();
-      return;
-         }
 
-         _statusCheckAttempts++;
-  this.LogInfo($"🔍 Checking payment status (attempt {_statusCheckAttempts}/{MAX_STATUS_CHECK_ATTEMPTS})");
+        private async void PaymentStatusTimer_Tick(object? sender, EventArgs e)
+        {
+            if (_paymentCompleted)
+            {
+                _paymentStatusTimer?.Stop();
+                return;
+            }
+
+            _statusCheckAttempts++;
+            this.LogInfo($"🔍 Checking payment status (attempt {_statusCheckAttempts}/{MAX_STATUS_CHECK_ATTEMPTS})");
 
             if (_statusCheckAttempts >= MAX_STATUS_CHECK_ATTEMPTS)
- {
-          _paymentStatusTimer?.Stop();
-       this.LogWarning($"⚠️ Maximum payment check attempts reached ({MAX_STATUS_CHECK_ATTEMPTS})");
-    this.LogSessionEvent("PaymentTimeout", $"OrderId: {_currentOrderId}");
-
-     MessageBox.Show(
-       "Payment verification timeout. Please check your payment status or try again.",
-           "Payment Pending",
-       MessageBoxButton.OK,
-                  MessageBoxImage.Information);
-            return;
-   }
-
-   try
             {
-      string statusUrl = $"http://localhost:5000/api/payment/status/{_currentOrderId}";
-     var response = await client.GetAsync(statusUrl);
+                _paymentStatusTimer?.Stop();
+                this.LogWarning($"⚠️ Maximum payment check attempts reached ({MAX_STATUS_CHECK_ATTEMPTS})");
+                this.LogSessionEvent("PaymentTimeout", $"OrderId: {_currentOrderId}");
 
-      if (response.IsSuccessStatusCode)
-     {
-     var responseBody = await response.Content.ReadAsStringAsync();
-          using var jsonDoc = JsonDocument.Parse(responseBody);
-              var root = jsonDoc.RootElement;
-
-      if (root.TryGetProperty("status", out var statusElement))
-      {
-        string status = statusElement.GetString() ?? "";
-           this.LogInfo($"   Payment status: {status}");
-
-         if (status.Equals("settlement", StringComparison.OrdinalIgnoreCase) ||
-      status.Equals("capture", StringComparison.OrdinalIgnoreCase) ||
-                status.Equals("success", StringComparison.OrdinalIgnoreCase))
-     {
-  _paymentCompleted = true;
-    _paymentStatusTimer?.Stop();
-
-          this.LogInfo("✅ Payment successful!");
-     this.LogSessionEvent("PaymentCompleted", $"OrderId: {_currentOrderId}, Amount: Rp {_finalPrice:N0}, Status: {status}");
-
-        int printQuantity = SessionManager.PrintQuantity;
-         this.LogInfo($"📄 Print quantity confirmed: {printQuantity} copies");
-
-      try
-            {
-this.LogInfo("Navigating to SuccessPayment page");
-    this.NavigationService?.Navigate(new SuccessPayment());
-           }
-            catch (Exception navEx)
-         {
-       this.LogError("Failed to navigate to SuccessPayment", navEx);
-          }
-      }
- else if (status.Equals("deny", StringComparison.OrdinalIgnoreCase) ||
-  status.Equals("cancel", StringComparison.OrdinalIgnoreCase) ||
-       status.Equals("expire", StringComparison.OrdinalIgnoreCase) ||
-status.Equals("failure", StringComparison.OrdinalIgnoreCase))
-       {
-       _paymentCompleted = true;
-        _paymentStatusTimer?.Stop();
-
-        this.LogWarning($"❌ Payment failed with status: {status}");
-           this.LogSessionEvent("PaymentFailed", $"OrderId: {_currentOrderId}, Status: {status}");
-
-       MessageBox.Show(
-     $"Payment {status}. Please try again.",
-     "Payment Failed",
-         MessageBoxButton.OK,
-     MessageBoxImage.Warning);
-    }
-  }
-       }
-          else
-     {
- this.LogWarning($"Payment status check failed: {response.StatusCode}");
-       }
+                MessageBox.Show(
+                    "Payment verification timeout. Please check your payment status or try again.",
+                    "Payment Pending",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Information);
+                return;
             }
- catch (HttpRequestException ex)
-  {
-          this.LogWarning($"Network error checking payment status: {ex.Message}");
-   }
-   catch (Exception ex)
-  {
-    this.LogError("Unexpected error checking payment status", ex);
- }
- }
 
-    private void Page_Unloaded(object sender, RoutedEventArgs e)
+            try
+            {
+                string statusUrl = $"http://localhost:5000/api/payment/status/{_currentOrderId}";
+                this.LogInfo($"   Requesting: {statusUrl}");
+
+                var response = await client.GetAsync(statusUrl);
+                var responseBody = await response.Content.ReadAsStringAsync();
+
+                this.LogInfo($"   Response Status: {response.StatusCode}");
+                this.LogInfo($"   Response Body: {responseBody}");
+
+                if (response.IsSuccessStatusCode)
+                {
+                    using var jsonDoc = JsonDocument.Parse(responseBody);
+                    var root = jsonDoc.RootElement;
+
+                    // Log the entire response for debugging
+                    this.LogInfo($"   Full JSON Response: {root.ToString()}");
+
+                    if (root.TryGetProperty("status", out var statusElement))
+                    {
+                        string status = statusElement.GetString() ?? "";
+                        this.LogInfo($"   ✅ Payment status: {status}");
+
+                        // Also check for isPaid boolean if your enhanced endpoint returns it
+                        bool isPaid = false;
+                        if (root.TryGetProperty("isPaid", out var isPaidElement))
+                        {
+                            isPaid = isPaidElement.GetBoolean();
+                            this.LogInfo($"   ✅ isPaid flag: {isPaid}");
+                        }
+
+                        // SUCCESS CASES
+                        if (status.Equals("settlement", StringComparison.OrdinalIgnoreCase) ||
+                            status.Equals("capture", StringComparison.OrdinalIgnoreCase) ||
+                            status.Equals("success", StringComparison.OrdinalIgnoreCase) ||
+                            isPaid) // Also check the isPaid flag
+                        {
+                            _paymentCompleted = true;
+                            _paymentStatusTimer?.Stop();
+
+                            this.LogInfo("✅ PAYMENT SUCCESSFUL!");
+                            this.LogInfo($"   Order ID: {_currentOrderId}");
+                            this.LogInfo($"   Final Amount: Rp {_finalPrice:N0}");
+                            this.LogInfo($"   Status: {status}");
+
+                            this.LogSessionEvent("PaymentCompleted", $"OrderId: {_currentOrderId}, Amount: Rp {_finalPrice:N0}, Status: {status}");
+
+                            int printQuantity = SessionManager.PrintQuantity;
+                            this.LogInfo($"📄 Print quantity confirmed: {printQuantity} copies");
+
+                            // Small delay to ensure UI updates
+                            await Task.Delay(500);
+
+                            try
+                            {
+                                this.LogInfo("🚀 Navigating to SuccessPayment page");
+                                this.NavigationService?.Navigate(new SuccessPayment());
+                            }
+                            catch (Exception navEx)
+                            {
+                                this.LogError("Failed to navigate to SuccessPayment", navEx);
+                            }
+                        }
+                        // PENDING - Continue polling
+                        else if (status.Equals("pending", StringComparison.OrdinalIgnoreCase))
+                        {
+                            this.LogInfo($"   ⏳ Payment still pending, will check again in 2 seconds");
+                        }
+                        // FAILURE CASES
+                        else if (status.Equals("deny", StringComparison.OrdinalIgnoreCase) ||
+                                 status.Equals("cancel", StringComparison.OrdinalIgnoreCase) ||
+                                 status.Equals("expire", StringComparison.OrdinalIgnoreCase) ||
+                                 status.Equals("failure", StringComparison.OrdinalIgnoreCase))
+                        {
+                            _paymentCompleted = true;
+                            _paymentStatusTimer?.Stop();
+
+                            this.LogWarning($"❌ Payment failed with status: {status}");
+                            this.LogSessionEvent("PaymentFailed", $"OrderId: {_currentOrderId}, Status: {status}");
+
+                            MessageBox.Show(
+                                $"Payment {status}. Please try again.",
+                                "Payment Failed",
+                                MessageBoxButton.OK,
+                                MessageBoxImage.Warning);
+                        }
+                        else
+                        {
+                            // Unknown status - log and continue polling
+                            this.LogWarning($"⚠️ Unknown payment status: {status}, continuing to poll");
+                        }
+                    }
+                    else
+                    {
+                        this.LogError("❌ Response does not contain 'status' property");
+                    }
+                }
+                else
+                {
+                    this.LogWarning($"❌ Payment status check failed: {response.StatusCode}");
+                    this.LogWarning($"   Response: {responseBody}");
+                }
+            }
+            catch (HttpRequestException ex)
+            {
+                this.LogWarning($"⚠️ Network error checking payment status: {ex.Message}");
+                // Continue polling on network errors
+            }
+            catch (JsonException ex)
+            {
+                this.LogError($"❌ JSON parsing error: {ex.Message}", ex);
+                // Continue polling on JSON errors
+            }
+            catch (Exception ex)
+            {
+                this.LogError("❌ Unexpected error checking payment status", ex);
+                // Continue polling on unexpected errors
+            }
+        }
+
+        // OPTIONAL: Add a manual refresh button to the XAML
+        // Add this method to allow manual status check
+        private async void RefreshPaymentStatus_Click(object sender, RoutedEventArgs e)
+        {
+            this.LogUserAction("ButtonClicked", "RefreshPaymentStatus");
+            this.LogInfo("🔄 Manual payment status refresh triggered");
+
+            if (string.IsNullOrEmpty(_currentOrderId))
+            {
+                this.LogError("Cannot refresh: Order ID is null");
+                return;
+            }
+
+            try
+            {
+                string statusUrl = $"http://localhost:5000/api/payment/status/{_currentOrderId}";
+                var response = await client.GetAsync(statusUrl);
+                var responseBody = await response.Content.ReadAsStringAsync();
+
+                this.LogInfo($"Manual check response: {responseBody}");
+
+                if (response.IsSuccessStatusCode)
+                {
+                    using var jsonDoc = JsonDocument.Parse(responseBody);
+                    var root = jsonDoc.RootElement;
+
+                    if (root.TryGetProperty("status", out var statusElement))
+                    {
+                        string status = statusElement.GetString() ?? "";
+
+                        if (status.Equals("settlement", StringComparison.OrdinalIgnoreCase))
+                        {
+                            _paymentCompleted = true;
+                            _paymentStatusTimer?.Stop();
+
+                            this.LogInfo("✅ Manual check: Payment is completed!");
+                            await Task.Delay(500);
+                            this.NavigationService?.Navigate(new SuccessPayment());
+                        }
+                        else
+                        {
+                            MessageBox.Show($"Current payment status: {status}", "Payment Status",
+                                MessageBoxButton.OK, MessageBoxImage.Information);
+                        }
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                this.LogError("Error during manual status refresh", ex);
+                MessageBox.Show("Failed to check payment status. Please try again.", "Error",
+                    MessageBoxButton.OK, MessageBoxImage.Error);
+            }
+        }
+
+        private void Page_Unloaded(object sender, RoutedEventArgs e)
         {
             this.LogInfo("PaymentView unloading...");
 

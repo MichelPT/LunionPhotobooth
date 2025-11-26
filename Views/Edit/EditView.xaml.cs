@@ -101,8 +101,6 @@ SessionManager.TimerExpired += OnSessionTimerExpired;
        catch (Exception ex)
             {
                 this.LogError("CRITICAL: Error in EditView_Loaded", ex);
-     MessageBox.Show($"Failed to load editor: {ex.Message}\n\nReturning to start.",
-      "Error", MessageBoxButton.OK, MessageBoxImage.Error);
 
            // Navigate to IdleView on critical error
  NavigationService?.Navigate(new Views.Idle.IdleView());
@@ -154,12 +152,12 @@ SessionManager.TimerExpired += OnSessionTimerExpired;
                 this.LogWarning($"Error disabling buttons: {ex.Message}");
             }
 
-            // Show expiration message
-            MessageBox.Show(
-                "⏰ Session time expired!\n\nAuto-saving your current edits and proceeding to printing...",
-                "Session Timeout",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
+            //// Show expiration message
+            //MessageBox.Show(
+            //    "⏰ Session time expired!\n\nAuto-saving your current edits and proceeding to printing...",
+            //    "Session Timeout",
+            //    MessageBoxButton.OK,
+            //    MessageBoxImage.Information);
 
             // Auto-save and proceed (with recovery on failure)
             try
@@ -185,11 +183,11 @@ SessionManager.TimerExpired += OnSessionTimerExpired;
                 this.LogError("Error during auto-save on timeout", ex);
 
                 // Inform operator and attempt to reload session UI
-                MessageBox.Show(
-                    $"Error saving: {ex.Message}\n\nThe editor will attempt to refresh so you can retry.",
-                    "Save Error",
-                    MessageBoxButton.OK,
-                    MessageBoxImage.Warning);
+                //MessageBox.Show(
+                //    $"Error saving: {ex.Message}\n\nThe editor will attempt to refresh so you can retry.",
+                //    "Save Error",
+                //    MessageBoxButton.OK,
+                //    MessageBoxImage.Warning);
 
                 try
                 {

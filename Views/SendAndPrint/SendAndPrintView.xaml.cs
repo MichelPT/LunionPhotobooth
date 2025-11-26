@@ -165,8 +165,8 @@ namespace PhotoboothApp.Views.SendAndPrint
                         this.LogError("Print job failed", ex);
                         Dispatcher.Invoke(() =>
                         {
-                            MessageBox.Show($"Print job failed: {ex.Message}",
-                                "Print Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                            //MessageBox.Show($"Print job failed: {ex.Message}",
+                            //    "Print Error", MessageBoxButton.OK, MessageBoxImage.Error);
                         });
                     }
                 });
@@ -178,8 +178,8 @@ namespace PhotoboothApp.Views.SendAndPrint
             catch (Exception ex)
             {
                 this.LogError("Failed to start print", ex);
-                MessageBox.Show($"Failed to start print: {ex.Message}",
-                    "Print Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                //MessageBox.Show($"Failed to start print: {ex.Message}",
+                //    "Print Error", MessageBoxButton.OK, MessageBoxImage.Error);
             }
 
             e.Handled = true;
@@ -378,8 +378,8 @@ namespace PhotoboothApp.Views.SendAndPrint
             if (_isTimerExpired)
             {
                 this.LogWarning("Back navigation blocked - timer expired");
-                MessageBox.Show("Session time has expired. Please complete the printing process.",
-                  "Session Expired", MessageBoxButton.OK, MessageBoxImage.Information);
+                //MessageBox.Show("Session time has expired. Please complete the printing process.",
+                //  "Session Expired", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 

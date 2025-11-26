@@ -110,5 +110,51 @@
                 </Button.Template>
             </Button>
         </Grid>
+
+        <!-- Check Payment Status Button (positioned beside the Back button) -->
+        <Button x:Name="CheckPaymentStatusButton"
+                    Content="Check Payment Status"
+                    FontSize="24"
+                    FontWeight="Bold"
+                    Foreground="White"
+                    Background="#FFAF3925"
+                    Padding="30,15"
+                    BorderThickness="0"
+                    HorizontalAlignment="Right"
+                    VerticalAlignment="Top"
+                    Margin="0,1348,46,0"
+                    Cursor="Hand"
+                    Click="RefreshPaymentStatus_Click"
+                    PreviewTouchDown="RefreshPaymentStatus_Click"
+                    IsEnabled="True"
+                    Opacity="1.0">
+            <Button.Style>
+                <Style TargetType="Button">
+                    <Setter Property="Template">
+                        <Setter.Value>
+                            <ControlTemplate TargetType="Button">
+                                <Border Background="{TemplateBinding Background}"
+                                            CornerRadius="25"
+                                            Padding="{TemplateBinding Padding}">
+                                    <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                </Border>
+                                <ControlTemplate.Triggers>
+                                    <Trigger Property="IsMouseOver" Value="True">
+                                        <Setter Property="Background" Value="#DD000000"/>
+                                    </Trigger>
+                                    <Trigger Property="IsEnabled" Value="False">
+                                        <Setter Property="Background" Value="#80AF3925"/>
+                                    </Trigger>
+                                </ControlTemplate.Triggers>
+                            </ControlTemplate>
+                        </Setter.Value>
+                    </Setter>
+                </Style>
+            </Button.Style>
+            <Button.FontFamily>
+                <FontFamily>/Assets/Fonts/#IM Fell DW Pica SC</FontFamily>
+            </Button.FontFamily>
+        </Button>
     </Grid>
+    
 </Page>

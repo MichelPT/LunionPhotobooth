@@ -202,8 +202,8 @@ public double[] ScaledPoints { get; set; } = Array.Empty<double>();
         {
            this.LogInfo($"❌ CRITICAL: Error in PhotoSessionView Page_Loaded: {ex.Message}");
      this.LogInfo($"   Stack trace: {ex.StackTrace}");
-    MessageBox.Show($"Failed to load photo session: {ex.Message}\n\nReturning to frame selection.",
-        "Error", MessageBoxButton.OK, MessageBoxImage.Error);
+    //MessageBox.Show($"Failed to load photo session: {ex.Message}\n\nReturning to frame selection.",
+    //    "Error", MessageBoxButton.OK, MessageBoxImage.Error);
        
       try
 {
