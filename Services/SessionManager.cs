@@ -376,7 +376,7 @@ namespace PhotoboothApp
                 catch (Exception ex)
                 {
                     _loggerContext.LogError($"Error in TimerExpired subscriber: {ex.Message}", ex);
-                    // Do not rethrow
+                    // Do not rethrow and crash
                 }
             }
         }
