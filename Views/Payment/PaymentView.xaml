@@ -121,8 +121,8 @@
                     Padding="30,15"
                     BorderThickness="0"
                     HorizontalAlignment="Right"
-                    VerticalAlignment="Top"
-                    Margin="0,1348,46,0"
+                    VerticalAlignment="Bottom"
+                    Margin="0,0,50,50"
                     Cursor="Hand"
                     Click="RefreshPaymentStatus_Click"
                     PreviewTouchDown="RefreshPaymentStatus_Click"
@@ -156,5 +156,5 @@
             </Button.FontFamily>
         </Button>
     </Grid>
-    
+
 </Page>

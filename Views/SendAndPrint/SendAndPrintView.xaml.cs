@@ -15,7 +15,7 @@ namespace PhotoboothApp.Views.SendAndPrint
     public partial class SendAndPrintView : Page
     {
         private readonly string _finalImagePath;
-        private readonly int _printQuantity;
+        private int _printQuantity; // Removed 'readonly' so we can update it
         private PrintQueue? _defaultPrinter;
         private readonly bool _isTimerExpired;
 
@@ -36,18 +36,24 @@ namespace PhotoboothApp.Views.SendAndPrint
         private void Page_Loaded(object sender, RoutedEventArgs e)
         {
             this.LogInfo("📄 SendAndPrintView loading...");
+
+            // ✅ SAFETY CHECK: Sync quantity with SessionManager on load
+            // This handles cases where navigation might have desynced the value
+            if (SessionManager.PrintQuantity > 0)
+            {
+                _printQuantity = SessionManager.PrintQuantity;
+            }
+
             this.LogSessionEvent("PageLoaded", $"SendAndPrintView - Print: {_printQuantity} copies");
 
-            // Load and display the final image
             if (File.Exists(_finalImagePath))
             {
-                // Force reload the image file (don't use cache)
-                // This ensures we see the latest filtered version from EditView
+                // Load image with cache options to ensure freshness
                 BitmapImage bitmap = new BitmapImage();
                 bitmap.BeginInit();
                 bitmap.UriSource = new Uri(_finalImagePath, UriKind.Absolute);
-                bitmap.CacheOption = BitmapCacheOption.OnLoad;  // Load into memory
-                bitmap.CreateOptions = BitmapCreateOptions.IgnoreImageCache;  // ✅ Ignore cache!
+                bitmap.CacheOption = BitmapCacheOption.OnLoad;
+                bitmap.CreateOptions = BitmapCreateOptions.IgnoreImageCache;
                 bitmap.EndInit();
                 bitmap.Freeze();
 
@@ -59,14 +65,11 @@ namespace PhotoboothApp.Views.SendAndPrint
                 this.LogError($"Image file not found: {_finalImagePath}");
             }
 
-            // Initialize default printer
             InitializeDefaultPrinter();
 
-            // Subscribe to session timer
             SessionManager.TimerTick += OnSessionTimerTick;
             OnSessionTimerTick(SessionManager.GetRemainingTime());
 
-            // ✅ NEW: Hide back button if timer expired
             if (_isTimerExpired && BackButton != null)
             {
                 BackButton.Visibility = Visibility.Collapsed;
@@ -77,7 +80,6 @@ namespace PhotoboothApp.Views.SendAndPrint
         private void Page_Unloaded(object sender, RoutedEventArgs e)
         {
             this.LogInfo("SendAndPrintView unloading...");
-
             try
             {
                 SessionManager.TimerTick -= OnSessionTimerTick;
@@ -97,7 +99,8 @@ namespace PhotoboothApp.Views.SendAndPrint
                 {
                     if (SessionTimerText != null)
                     {
-                        SessionTimerText.Text = remainingTime.ToString(@"mm\\:ss");
+                        // ✅ Fix: Correct formatting to prevent crash
+                        SessionTimerText.Text = remainingTime.ToString(@"mm\:ss");
                     }
                 });
             }
@@ -111,7 +114,6 @@ namespace PhotoboothApp.Views.SendAndPrint
         {
             try
             {
-                // Get the default print queue
                 LocalPrintServer printServer = new LocalPrintServer();
                 _defaultPrinter = printServer.DefaultPrintQueue;
 
@@ -148,48 +150,60 @@ namespace PhotoboothApp.Views.SendAndPrint
 
             try
             {
-                // ✅ STOP THE TIMER - User clicked print, session is complete
+                // ✅ 1. SAFETY DELAY: Wait 500ms to ensure variables are stable
+                // and to prevent accidental double-clicks from confusing logic
+                if (PrintButton != null) PrintButton.IsEnabled = false; // Prevent double click
+                await Task.Delay(500);
+
+                // ✅ 2. TRIPLE CHECK QUANTITY
+                // Check local var, SessionManager, and ensure min 1
+                int actualQtyToPrint = Math.Max(_printQuantity, SessionManager.PrintQuantity);
+                if (actualQtyToPrint < 1) actualQtyToPrint = 1;
+
+                this.LogInfo($"🖨️ Print Request Started. Calculated Copies: {actualQtyToPrint}");
+
                 SessionManager.StopSessionTimer();
-                this.LogInfo($"🖨️ Print button clicked - printing {_printQuantity} copies");
-                this.LogSessionEvent("PrintStarted", $"{_printQuantity} copies to {_defaultPrinter.FullName}");
+                this.LogSessionEvent("PrintStarted", $"{actualQtyToPrint} copies to {_defaultPrinter.FullName}");
 
                 // Start printing in background task
-                _ = Task.Run(() =>
+                // We pass the explicit 'actualQtyToPrint' variable to ensure thread safety
+                await Task.Run(() =>
                 {
                     try
                     {
-                        Dispatcher.Invoke(() => PrintImageDirectly());
+                        // We must invoke printing on the UI thread because it uses Visuals (Images)
+                        Dispatcher.Invoke(() => PrintImageDirectly(actualQtyToPrint));
                     }
                     catch (Exception ex)
                     {
-                        this.LogError("Print job failed", ex);
-                        Dispatcher.Invoke(() =>
-                        {
-                            //MessageBox.Show($"Print job failed: {ex.Message}",
-                            //    "Print Error", MessageBoxButton.OK, MessageBoxImage.Error);
-                        });
+                        this.LogError("Print job failed inside Task", ex);
                     }
                 });
 
-                // Navigate immediately without waiting for print to complete
+                // Navigate immediately after sending job
                 this.LogInfo("Navigating to QRCodeDownloadView");
                 this.NavigationService?.Navigate(new QRCodeDownloadView(_finalImagePath));
             }
             catch (Exception ex)
             {
-                this.LogError("Failed to start print", ex);
-                //MessageBox.Show($"Failed to start print: {ex.Message}",
-                //    "Print Error", MessageBoxButton.OK, MessageBoxImage.Error);
+                this.LogError("Failed to start print process", ex);
+                // Re-enable button if it failed
+                if (PrintButton != null) PrintButton.IsEnabled = true;
             }
 
             e.Handled = true;
         }
 
-        private void PrintImageDirectly()
+        // ✅ Updated: Accepts quantity as parameter
+        private void PrintImageDirectly(int quantity)
         {
-            if (_defaultPrinter == null || !File.Exists(_finalImagePath)) return;
+            if (_defaultPrinter == null || !File.Exists(_finalImagePath))
+            {
+                this.LogError("Cannot print: Printer is null or file missing");
+                return;
+            }
 
-            this.LogInfo($"🖨️ Starting print job: {_printQuantity} page(s)");
+            this.LogInfo($"🖨️ Building print job for {quantity} page(s)...");
 
             // Load the image
             BitmapImage bitmap = new BitmapImage();
@@ -201,51 +215,21 @@ namespace PhotoboothApp.Views.SendAndPrint
 
             var capabilities = _defaultPrinter.GetPrintCapabilities();
 
-            // Get the actual printable area
+            double paperWidth = _defaultPrinter.UserPrintTicket.PageMediaSize.Width.Value;
+            double paperHeight = _defaultPrinter.UserPrintTicket.PageMediaSize.Height.Value;
+
+            // Get printable area
             double pageWidth = capabilities.PageImageableArea.ExtentWidth;
             double pageHeight = capabilities.PageImageableArea.ExtentHeight;
             double originX = capabilities.PageImageableArea.OriginWidth;
             double originY = capabilities.PageImageableArea.OriginHeight;
 
-            // Full paper size
-            double paperWidth = _defaultPrinter.UserPrintTicket.PageMediaSize.Width.Value;
-            double paperHeight = _defaultPrinter.UserPrintTicket.PageMediaSize.Height.Value;
-
-            this.LogInfo($"📏 Paper: {paperWidth:F1}x{paperHeight:F1} WPF units");
-            this.LogInfo($"📏 Printable: {pageWidth:F1}x{pageHeight:F1} WPF units");
-            this.LogInfo($"📏 Margins: Left={originX:F1}, Top={originY:F1}");
-            this.LogInfo($"📏 Image: {bitmap.PixelWidth}x{bitmap.PixelHeight} pixels");
-
-            // Calculate scaling
-            //double imageAspectRatio = (double)bitmap.PixelWidth / bitmap.PixelHeight;
-            //double pageAspectRatio = pageWidth / pageHeight;
-
-            //double drawWidth, drawHeight;
-            //if (imageAspectRatio > pageAspectRatio)
-            //{
-            //    drawWidth = pageWidth;
-            //    drawHeight = pageWidth / imageAspectRatio;
-            //}
-            //else
-            //{
-            //    drawHeight = pageHeight;
-            //    drawWidth = pageHeight * imageAspectRatio;
-            //}
-
-            //// Center the image within the PRINTABLE area
-            //double x = originX + (pageWidth - drawWidth) / 2;
-            //double y = originY + (pageHeight - drawHeight) / 2;
-
-            //this.LogInfo($"📐 Scaled: {drawWidth:F1}x{drawHeight:F1}");
-            //this.LogInfo($"📐 Position: ({x:F1}, {y:F1})");
-            // ✅ ADD SAFETY MARGIN: Reduce printable area by 5% to prevent cropping
-            double safetyMarginPercent = 0.993; // Use 95% of printable area
+            // Safety Margin (99.3%)
+            double safetyMarginPercent = 0.994;
             double safePrintWidth = pageWidth * safetyMarginPercent;
             double safePrintHeight = pageHeight * safetyMarginPercent;
 
-            this.LogInfo($"📏 Safe print area (95%): {safePrintWidth:F1}x{safePrintHeight:F1}");
-
-            // Calculate scaling using SAFE print area
+            // Calculate scaling
             double imageAspectRatio = (double)bitmap.PixelWidth / bitmap.PixelHeight;
             double pageAspectRatio = safePrintWidth / safePrintHeight;
 
@@ -261,21 +245,16 @@ namespace PhotoboothApp.Views.SendAndPrint
                 drawWidth = safePrintHeight * imageAspectRatio;
             }
 
-            // Center the image within the FULL printable area
             double x = originX + (pageWidth - drawWidth) / 2;
             double y = originY + (pageHeight - drawHeight) / 2;
-
-            this.LogInfo($"📐 Scaled (with 5% safety margin): {drawWidth:F1}x{drawHeight:F1}");
-            this.LogInfo($"📐 Position: ({x:F1}, {y:F1})");
-            this.LogInfo($"📐 Margins from edges: L/R={(pageWidth - drawWidth) / 2:F1}, T/B={(pageHeight - drawHeight) / 2:F1}");
 
             try
             {
                 var fixedDoc = new System.Windows.Documents.FixedDocument();
                 fixedDoc.DocumentPaginator.PageSize = new System.Windows.Size(paperWidth, paperHeight);
 
-                // Add multiple pages (one for each copy)
-                for (int i = 0; i < _printQuantity; i++)
+                // ✅ LOOP: Add exact number of pages based on the passed quantity
+                for (int i = 0; i < quantity; i++)
                 {
                     var fixedPage = new System.Windows.Documents.FixedPage
                     {
@@ -288,7 +267,7 @@ namespace PhotoboothApp.Views.SendAndPrint
                         Source = bitmap,
                         Width = drawWidth,
                         Height = drawHeight,
-                        Stretch = System.Windows.Media.Stretch.Uniform // ✅ Maintains aspect ratio
+                        Stretch = System.Windows.Media.Stretch.Uniform
                     };
 
                     System.Windows.Documents.FixedPage.SetLeft(image, x);
@@ -301,85 +280,38 @@ namespace PhotoboothApp.Views.SendAndPrint
 
                     fixedDoc.Pages.Add(pageContent);
 
-                    this.LogInfo($"  ✅ Added page {i + 1}/{_printQuantity}");
+                    this.LogInfo($"  ➕ Added page {i + 1} of {quantity} to document");
                 }
 
-                // Write the entire document at once
+                // ✅ FORCE UI UPDATE: Ensure document is "ready" before sending to printer driver
+                // This helps prevents race conditions where writer sees 0 pages
+                System.Windows.Application.Current.Dispatcher.Invoke(
+                    System.Windows.Threading.DispatcherPriority.Background,
+                    new Action(delegate { })
+                );
+
                 XpsDocumentWriter writer = PrintQueue.CreateXpsDocumentWriter(_defaultPrinter);
+
+                // Send to printer
                 writer.Write(fixedDoc);
 
-                this.LogInfo($"🖨️ Print job completed: {_printQuantity} page(s) sent to printer");
-                this.LogSessionEvent("PrintCompleted", $"{_printQuantity} copies sent to {_defaultPrinter.FullName}");
+                this.LogInfo($"✅ SENT TO PRINTER: Job sent with {quantity} pages.");
+                this.LogSessionEvent("PrintCompleted", $"Sent {quantity} copies");
             }
             catch (Exception ex)
             {
-                this.LogError("Print job failed", ex);
+                this.LogError("CRITICAL PRINT ERROR", ex);
                 throw;
             }
-        }
-
-        // Alternative Method 2: Print using System.Drawing (if you need more control)
-        private void PrintImageUsingSystemDrawing()
-        {
-            if (_defaultPrinter == null || !File.Exists(_finalImagePath)) return;
-
-            System.Drawing.Printing.PrintDocument printDoc = new System.Drawing.Printing.PrintDocument();
-
-            // Set the printer name
-            printDoc.PrinterSettings.PrinterName = _defaultPrinter.FullName;
-
-            // Handle the PrintPage event
-            printDoc.PrintPage += (sender, e) =>
-            {
-                if (e.Graphics == null) return;
-
-                // Load the image using System.Drawing
-                using (System.Drawing.Image img = System.Drawing.Image.FromFile(_finalImagePath))
-                {
-                    // Get the printable area
-                    System.Drawing.Rectangle bounds = e.MarginBounds;
-
-                    // Calculate scaling to fit while maintaining aspect ratio
-                    float imageAspectRatio = (float)img.Width / img.Height;
-                    float pageAspectRatio = (float)bounds.Width / bounds.Height;
-
-                    int drawWidth, drawHeight;
-                    if (imageAspectRatio > pageAspectRatio)
-                    {
-                        // Image is wider
-                        drawWidth = bounds.Width;
-                        drawHeight = (int)(bounds.Width / imageAspectRatio);
-                    }
-                    else
-                    {
-                        // Image is taller
-                        drawHeight = bounds.Height;
-                        drawWidth = (int)(bounds.Height * imageAspectRatio);
-                    }
-
-                    // Center the image
-                    int x = bounds.Left + (bounds.Width - drawWidth) / 2;
-                    int y = bounds.Top + (bounds.Height - drawHeight) / 2;
-
-                    // Draw the image
-                    e.Graphics.DrawImage(img, x, y, drawWidth, drawHeight);
-                }
-            };
-
-            // Print without showing dialog
-            printDoc.Print();
         }
 
         private void BackButton_Click(object sender, RoutedEventArgs e)
         {
             this.LogUserAction("ButtonClicked", "BackButton");
 
-            // Don't allow going back if timer expired
             if (_isTimerExpired)
             {
                 this.LogWarning("Back navigation blocked - timer expired");
-                //MessageBox.Show("Session time has expired. Please complete the printing process.",
-                //  "Session Expired", MessageBoxButton.OK, MessageBoxImage.Information);
                 return;
             }
 
@@ -396,7 +328,6 @@ namespace PhotoboothApp.Views.SendAndPrint
             e.Handled = true;
         }
 
-        // ✅ Touch event handlers for SendAndPrintView buttons
         private void PrintButton_TouchDown(object sender, TouchEventArgs e)
         {
             this.LogUserAction("ButtonTouched", "PrintButton");

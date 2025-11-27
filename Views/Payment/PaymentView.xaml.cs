@@ -296,6 +296,9 @@ this.LogInfo("✅ QR code displayed successfully");
                     "Payment Pending",
                     MessageBoxButton.OK,
                     MessageBoxImage.Information);
+                this.LogInfo("✅ Navigating back");
+                NavigationService.GoBack();
+
                 return;
             }
 
