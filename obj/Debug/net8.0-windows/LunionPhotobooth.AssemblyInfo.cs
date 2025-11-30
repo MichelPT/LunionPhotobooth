@@ -14,7 +14,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("LunionPhotobooth")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+17aefc25ff6f4e30501dd2045073869aec259571")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+561038441c8c5518a16b62dbefa3d733fc997d40")]
 [assembly: System.Reflection.AssemblyProductAttribute("LunionPhotobooth")]
 [assembly: System.Reflection.AssemblyTitleAttribute("LunionPhotobooth")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]

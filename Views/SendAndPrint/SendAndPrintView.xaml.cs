@@ -225,7 +225,7 @@ namespace PhotoboothApp.Views.SendAndPrint
             double originY = capabilities.PageImageableArea.OriginHeight;
 
             // Safety Margin (99.3%)
-            double safetyMarginPercent = 0.994;
+            double safetyMarginPercent = 0.996;
             double safePrintWidth = pageWidth * safetyMarginPercent;
             double safePrintHeight = pageHeight * safetyMarginPercent;
 

@@ -109,6 +109,8 @@ public double[] ScaledPoints { get; set; } = Array.Empty<double>();
         private BitmapSource? _latestCameraFrame;
    private PhotoSlot? _selectedSlotForRetake;
    private bool _isWaitingForStart = true;
+        // Variable to hold the reusable memory buffer
+        private WriteableBitmap? _livePreviewBitmap;
         public ObservableCollection<PhotoSlot> PhotoSlots { get; set; } = new();
         public FrameModel SelectedFrame => _selectedFrame;
 
@@ -439,18 +441,70 @@ this.LogInfo("🔄 Loading overlay shown");
             }
         }
 
-        private void OnFrameReady(BitmapSource frame)
- {
-       try
-      {
+               private void OnFrameReady(BitmapSource frame)
+        {
+            try
+            {
                 _latestCameraFrame = frame;
-              CameraFeedImage.Source = frame;
+                CameraFeedImage.Source = frame;
             }
             catch (Exception ex)
-         {
- this.LogWarning($"Error in OnFrameReady: {ex.Message}");
-         }
+            {
+                this.LogWarning($"Error in OnFrameReady: {ex.Message}");
+            }
         }
+
+        //private void OnFrameReady(BitmapSource frame)
+        //{
+        //    // Ensure we are on the UI thread for rendering
+        //    Dispatcher.Invoke(() =>
+        //    {
+        //        try
+        //        {
+        //            // 1. Keep a reference for capture/processing logic
+        //            _latestCameraFrame = frame;
+
+        //            // 2. Initialize the WriteableBitmap ONLY ONCE (or if size changes)
+        //            if (_livePreviewBitmap == null ||
+        //                _livePreviewBitmap.PixelWidth != frame.PixelWidth ||
+        //                _livePreviewBitmap.PixelHeight != frame.PixelHeight)
+        //            {
+        //                _livePreviewBitmap = new WriteableBitmap(
+        //                    frame.PixelWidth,
+        //                    frame.PixelHeight,
+        //                    frame.DpiX,
+        //                    frame.DpiY,
+        //                    frame.Format,
+        //                    frame.Palette);
+
+        //                // Assign to the Image control only once
+        //                CameraFeedImage.Source = _livePreviewBitmap;
+        //                this.LogInfo($"✅ Initialized WriteableBitmap buffer: {frame.PixelWidth}x{frame.PixelHeight}");
+        //            }
+
+        //            // 3. Copy pixels directly into memory (Zero Allocation)
+        //            _livePreviewBitmap.Lock();
+
+        //            // Copy data from the incoming frame to our reusable buffer
+        //            frame.CopyPixels(
+        //                new Int32Rect(0, 0, frame.PixelWidth, frame.PixelHeight),
+        //                _livePreviewBitmap.BackBuffer,
+        //                _livePreviewBitmap.BackBufferStride * frame.PixelHeight,
+        //                _livePreviewBitmap.BackBufferStride);
+
+        //            // Tell WPF which part of the image changed (all of it)
+        //            _livePreviewBitmap.AddDirtyRect(new Int32Rect(0, 0, frame.PixelWidth, frame.PixelHeight));
+
+        //            _livePreviewBitmap.Unlock();
+        //        }
+        //        catch (Exception ex)
+        //        {
+        //            // Don't log every single frame error to avoid spamming logs if something breaks
+        //            // Just output to debug console
+        //            System.Diagnostics.Debug.WriteLine($"Preview Error: {ex.Message}");
+        //        }
+        //    }, System.Windows.Threading.DispatcherPriority.Render); // Priority Render ensures smooth video
+        //}
 
         private void Page_Unloaded(object sender, RoutedEventArgs e)
         {
@@ -652,23 +706,35 @@ X = (topLeftX * scale) + offsetX,
           PhotoSlot? targetSlot = _selectedSlotForRetake ?? PhotoSlots.FirstOrDefault(s => !s.IsFilled);
     if (targetSlot != null)
  {
-     _previewTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(2000) };
-    _previewTimer.Tick += (s, args) =>
-         {
-           try
-      {
-      if (_latestCameraFrame != null)
-            {
-          var processedPreview = ProcessImageForSlot(_latestCameraFrame, targetSlot);
-        targetSlot.Content = processedPreview;
-          targetSlot.MaskedContent = ApplyShapeMask(processedPreview, targetSlot);
-      }
-  }
-            catch (Exception ex)
-  {
-  this.LogWarning($"Error in preview: {ex.Message}");
-       }
-      };
+     _previewTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
+                    _previewTimer.Tick += async (s, args) => // Make async
+                    {
+                        try
+                        {
+                            if (_latestCameraFrame != null)
+                            {
+                                // Clone explicitly on UI thread because Bitmaps can't be accessed across threads unless frozen
+                                var frameToProcess = _latestCameraFrame.Clone();
+                                frameToProcess.Freeze(); // Freeze so background thread can use it
+
+                                // Run heavy OpenCV math on background thread 
+
+                                var (processed, masked) = await Task.Run(() =>
+                                {
+                                    var p = ProcessImageForSlot(frameToProcess, targetSlot);
+                                    p.Freeze();
+                                    var m = ApplyShapeMask(p, targetSlot);
+                                    m.Freeze();
+                                    return (p, m);
+                                });
+
+                                // Update UI
+                                targetSlot.Content = processed;
+                                targetSlot.MaskedContent = masked;
+                            }
+                        }
+                        catch (Exception ex) { /* Log */ }
+                    };
                     _previewTimer.Start();
 
         Task.Delay(1000).ContinueWith(_ =>
